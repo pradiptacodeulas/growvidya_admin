@@ -64,79 +64,104 @@ export async function registerSaasServiceWorker(): Promise<ServiceWorkerRegistra
   }
 }
 
-export async function subscribeSaasWebPush(
+let inFlightSaasSubscribePromise: Promise<{ success: boolean; reason?: string; error?: string }> | null = null
+
+export function subscribeSaasWebPush(
   token: string,
   userInitiated = false
 ): Promise<{ success: boolean; reason?: string; error?: string }> {
   if (!isWebPushSupported() || !token) {
-    return { success: false, reason: "unsupported" }
+    return Promise.resolve({ success: false, reason: "unsupported" })
   }
 
-  try {
-    let permission = Notification.permission
-    if (userInitiated && permission !== "granted") {
-      permission = await Notification.requestPermission()
-    }
+  if (inFlightSaasSubscribePromise && !userInitiated) {
+    return inFlightSaasSubscribePromise
+  }
 
-    if (permission !== "granted") {
-      return { success: false, reason: "permission_denied" }
-    }
+  const subscribePromise = (async (): Promise<{ success: boolean; reason?: string; error?: string }> => {
+    try {
+      let permission = Notification.permission
+      if (userInitiated && permission !== "granted") {
+        permission = await Notification.requestPermission()
+      }
 
-    let registration = await navigator.serviceWorker.getRegistration()
-    if (!registration) {
-      registration = (await registerSaasServiceWorker()) || undefined
-    }
-    if (!registration) {
-      return { success: false, reason: "sw_failed" }
-    }
-    await navigator.serviceWorker.ready
+      if (permission !== "granted") {
+        return { success: false, reason: "permission_denied" }
+      }
 
-    const vapidRes = await fetch(`${API_BASE_URL}/notifications/vapid-public-key`)
-    const vapidJson = await vapidRes.json().catch(() => ({}))
-    if (!vapidRes.ok || !vapidJson.success || !vapidJson.vapidPublicKey) {
-      throw new Error(vapidJson.message || "Failed to retrieve VAPID public key from server")
-    }
+      let registration = await navigator.serviceWorker.getRegistration()
+      if (!registration) {
+        registration = (await registerSaasServiceWorker()) || undefined
+      }
+      if (!registration) {
+        return { success: false, reason: "sw_failed" }
+      }
+      await navigator.serviceWorker.ready
 
-    const expectedKeyBytes = urlBase64ToUint8Array(vapidJson.vapidPublicKey)
-    let subscription = await registration.pushManager.getSubscription()
-    if (subscription && !subscriptionMatchesVapidKey(subscription, expectedKeyBytes)) {
-      // Server VAPID key rotated: unsubscribe stale browser registration before re-subscribing
-      await subscription.unsubscribe().catch(() => {})
-      subscription = null
-    }
+      const vapidRes = await fetch(`${API_BASE_URL}/notifications/vapid-public-key`)
+      const vapidJson = await vapidRes.json().catch(() => ({}))
+      if (!vapidRes.ok || !vapidJson.success || !vapidJson.vapidPublicKey) {
+        throw new Error(vapidJson.message || "Failed to retrieve VAPID public key from server")
+      }
 
-    if (!subscription) {
-      subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: expectedKeyBytes as BufferSource,
+      const cleanToken = token.startsWith("Bearer ") ? token.slice(7) : token
+      const expectedKeyBytes = urlBase64ToUint8Array(vapidJson.vapidPublicKey)
+      let subscription = await registration.pushManager.getSubscription()
+      if (subscription && !subscriptionMatchesVapidKey(subscription, expectedKeyBytes)) {
+        // Server VAPID key rotated: deactivate old DB token before unsubscribing browser registration
+        await fetch(`${API_BASE_URL}/notifications/device-token`, {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${cleanToken}`,
+          },
+          body: JSON.stringify({ token: subscription }),
+        }).catch(() => {})
+        await subscription.unsubscribe().catch(() => {})
+        subscription = null
+      }
+
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: expectedKeyBytes as BufferSource,
+        })
+      }
+
+      const regRes = await fetch(`${API_BASE_URL}/notifications/device-token`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${cleanToken}`,
+        },
+        body: JSON.stringify({
+          token: subscription,
+          device_type: "web",
+          device_name: getBrowserName(),
+        }),
       })
+
+      if (!regRes.ok) {
+        const errBody = await regRes.json().catch(() => ({}))
+        throw new Error(errBody.message || `Device token registration failed (HTTP ${regRes.status})`)
+      }
+
+      localStorage.setItem("saas_web_push_subscribed", "true")
+      return { success: true }
+    } catch (err: any) {
+      console.warn("[subscribeSaasWebPush Error]:", err?.message || err)
+      return { success: false, error: err?.message }
     }
+  })()
 
-    const cleanToken = token.startsWith("Bearer ") ? token.slice(7) : token
-    const regRes = await fetch(`${API_BASE_URL}/notifications/device-token`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${cleanToken}`,
-      },
-      body: JSON.stringify({
-        token: subscription,
-        device_type: "web",
-        device_name: getBrowserName(),
-      }),
-    })
-
-    if (!regRes.ok) {
-      const errBody = await regRes.json().catch(() => ({}))
-      throw new Error(errBody.message || `Device token registration failed (HTTP ${regRes.status})`)
+  inFlightSaasSubscribePromise = subscribePromise
+  subscribePromise.finally(() => {
+    if (inFlightSaasSubscribePromise === subscribePromise) {
+      inFlightSaasSubscribePromise = null
     }
+  })
 
-    localStorage.setItem("saas_web_push_subscribed", "true")
-    return { success: true }
-  } catch (err: any) {
-    console.warn("[subscribeSaasWebPush Error]:", err?.message || err)
-    return { success: false, error: err?.message }
-  }
+  return subscribePromise
 }
 
 export async function unsubscribeSaasWebPush(token?: string | null): Promise<void> {
