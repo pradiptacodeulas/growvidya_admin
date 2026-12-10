@@ -53,9 +53,12 @@ export default function NotificationPlans() {
 
     try {
       const data = await fetchNotificationPricingApi(token)
-      setPricingItems(Array.isArray(data) ? data : [])
+      const smsOnly = Array.isArray(data)
+        ? data.filter((it) => String(it.channel || "").toLowerCase() === "sms")
+        : []
+      setPricingItems(smsOnly)
     } catch (err: any) {
-      toast.error(err.message || "Failed to load notification credit pricing.")
+      toast.error(err.message || "Failed to load SMS credit pricing.")
     } finally {
       setIsLoading(false)
       setIsRefreshing(false)
@@ -98,7 +101,7 @@ export default function NotificationPlans() {
         `${item.pack_name} is now ${Number(updated.status) === 1 ? "Active" : "Inactive"}.`
       )
     } catch (err: any) {
-      toast.error(err.message || "Failed to update notification status.")
+      toast.error(err.message || "Failed to update SMS pricing status.")
     } finally {
       setTogglingChannel(null)
     }
@@ -136,10 +139,14 @@ export default function NotificationPlans() {
           status: Number(it.status) === 1 ? 1 : 2,
         }))
       )
-      setPricingItems(Array.isArray(updated) ? updated : [])
-      toast.success("Notification credit pricing updated successfully.")
+      setPricingItems(
+        Array.isArray(updated)
+          ? updated.filter((it) => String(it.channel || "").toLowerCase() === "sms")
+          : []
+      )
+      toast.success("SMS credit pricing updated successfully.")
     } catch (err: any) {
-      toast.error(err.message || "Failed to update notification credit pricing.")
+      toast.error(err.message || "Failed to update SMS credit pricing.")
     } finally {
       setIsSaving(false)
     }
@@ -154,7 +161,7 @@ export default function NotificationPlans() {
         <div className="flex items-center gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-800 dark:text-amber-300">
           <ShieldAlert className="h-4 w-4 shrink-0" />
           <span>
-            <strong>Read-only access:</strong> You have permission to view notification pricing. Updating rates requires edit permission.
+            <strong>Read-only access:</strong> You have permission to view SMS pricing. Updating rates requires edit permission.
           </span>
         </div>
       )}
@@ -167,10 +174,10 @@ export default function NotificationPlans() {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-              Manage Notification Pricing
+              Manage SMS Pricing
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Manage prepaid notification credit rates and minimum order quantities from the database.
+              Manage prepaid SMS credit rates and minimum order quantities from the database.
             </p>
           </div>
         </div>
@@ -251,15 +258,15 @@ export default function NotificationPlans() {
         </Card>
       </div>
 
-      {/* Notification Credit Pricing Cards */}
+      {/* SMS Credit Pricing Cards */}
       <Card className="border border-border/80 shadow-xs">
         <CardHeader className="border-b bg-muted/25 pb-4">
           <CardTitle className="text-base font-bold flex items-center gap-2">
             <IndianRupee className="h-4 w-4 text-primary" />
-            Notification Credit Pricing
+            SMS Credit Pricing
           </CardTitle>
           <CardDescription className="text-xs mt-1">
-            Configure per-credit rates and minimum purchase quantities for school add-on checkouts.
+            Configure per-credit SMS rates and minimum purchase quantities for school add-on checkouts.
           </CardDescription>
         </CardHeader>
 
@@ -267,11 +274,10 @@ export default function NotificationPlans() {
           {isLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Skeleton className="h-40 w-full" />
-              <Skeleton className="h-40 w-full" />
             </div>
           ) : pricingItems.length === 0 ? (
             <p className="text-xs text-muted-foreground py-6 text-center">
-              No notification pricing records found in the database.
+              No SMS pricing records found in the database.
             </p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

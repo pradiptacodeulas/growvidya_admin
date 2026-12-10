@@ -46,7 +46,6 @@ export interface SubscriptionPackage {
   max_teachers?: number
   max_branches?: number
   included_storage_gb?: number
-  included_push_credits?: number
   included_sms_credits?: number
   is_popular?: 0 | 1 | boolean
   status: 1 | 2
@@ -86,7 +85,6 @@ export interface CreatePackagePayload {
   free_trial_days?: number
   max_students: number
   included_storage_gb?: number
-  included_push_credits?: number
   included_sms_credits?: number
   is_popular?: 0 | 1
   status?: 1 | 2
@@ -105,7 +103,6 @@ export interface UpdatePackagePayload {
   free_trial_days?: number
   max_students?: number
   included_storage_gb?: number
-  included_push_credits?: number
   included_sms_credits?: number
   is_popular?: 0 | 1
   status?: 1 | 2

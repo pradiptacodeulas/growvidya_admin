@@ -476,18 +476,18 @@ export function AppSidebar() {
                 </SidebarMenuItem>
               )}
 
-              {/* Email/Push Notification Dropdown (Manage + Buyers) */}
+              {/* SMS Credits Dropdown (Manage + Buyers) */}
               {canViewAnyNotificationSubItem && (
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     onClick={() => setIsNotificationOpen((prev) => !prev)}
                     isActive={isNotificationParentActive}
-                    tooltip="Email/Push Notification"
+                    tooltip="SMS Credits"
                     className="h-9 px-3 text-[14px] font-medium gap-3 transition-colors [&>svg]:size-[18px] cursor-pointer justify-between"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <Bell className="shrink-0" />
-                      <span className="truncate">Email/Push Notification</span>
+                      <span className="truncate">SMS Credits</span>
                     </div>
                     <ChevronDown
                       className={cn(
@@ -507,7 +507,7 @@ export function AppSidebar() {
                             render={<Link to="/notifications" />}
                           >
                             <Bell className="size-3.5 shrink-0" />
-                            <span>Manage Notification</span>
+                            <span>Manage SMS Pricing</span>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                       )}
@@ -520,7 +520,7 @@ export function AppSidebar() {
                             render={<Link to="/notifications/buyers" />}
                           >
                             <ShoppingBag className="size-3.5 shrink-0 text-primary" />
-                            <span>Notification Buyers</span>
+                            <span>SMS Buyers</span>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
                       )}

@@ -1,4 +1,8 @@
 import { API_BASE_URL, SERVER_BASE_URL } from "@/config/api"
+import {
+  openPdfLoadingTab,
+  openSubscriptionTaxInvoiceInTab,
+} from "@/pdf/subscriptionTaxInvoicePdf"
 import type {
   SubscriptionPackage,
   SubscriptionItem,
@@ -501,32 +505,36 @@ export async function openSubscriptionInvoicePdfInNewTab(
   orderNo: string | number
 ): Promise<void> {
   const cleanToken = token.startsWith("Bearer ") ? token.slice(7) : token
-  const response = await fetch(
-    `${API_BASE_URL}/subscriptions/orders/${encodeURIComponent(String(orderNo))}/invoice-pdf`,
-    {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${cleanToken}`,
-      },
-    }
-  )
+  const viewerTab = openPdfLoadingTab(`Tax Invoice - ${orderNo}`)
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/subscriptions/orders/${encodeURIComponent(String(orderNo))}/invoice-pdf?format=json`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${cleanToken}`,
+        },
+      }
+    )
 
-  if (!response.ok) {
-    let errorMessage = `Failed to generate invoice PDF (status ${response.status})`
-    try {
-      const errJson = await response.json()
-      if (errJson.message) errorMessage = errJson.message
-    } catch {
-      // Ignore parse error
+    if (!response.ok) {
+      let errorMessage = `Failed to load invoice data (status ${response.status})`
+      try {
+        const errJson = await response.json()
+        if (errJson.message) errorMessage = errJson.message
+      } catch {
+        // Ignore parse error
+      }
+      throw new Error(errorMessage)
     }
-    throw new Error(errorMessage)
+
+    const json = await response.json()
+    const payload = json?.data || json
+    await openSubscriptionTaxInvoiceInTab(payload, viewerTab)
+  } catch (err) {
+    if (viewerTab && !viewerTab.closed) viewerTab.close()
+    throw err
   }
-
-  const blob = await response.blob()
-  const pdfBlob = new Blob([blob], { type: "application/pdf" })
-  const blobUrl = URL.createObjectURL(pdfBlob)
-  window.open(blobUrl, "_blank", "noopener,noreferrer")
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000)
 }
 
 /**

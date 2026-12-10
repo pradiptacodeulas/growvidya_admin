@@ -11,6 +11,26 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return outputArray
 }
 
+/**
+ * Checks whether an existing PushSubscription was created with the current server VAPID key.
+ * If the server's VAPID keys were rotated, returning false triggers a clean re-subscription.
+ */
+function subscriptionMatchesVapidKey(
+  subscription: PushSubscription | null,
+  expectedKeyBytes: Uint8Array
+): boolean {
+  const existingKeyBuffer = subscription?.options?.applicationServerKey
+  if (!existingKeyBuffer) return true
+  const existingBytes = new Uint8Array(existingKeyBuffer)
+  if (existingBytes.length !== expectedKeyBytes.length) return false
+  for (let i = 0; i < expectedKeyBytes.length; i++) {
+    if (existingBytes[i] !== expectedKeyBytes[i]) return false
+  }
+  return true
+}
+
+let sharedAudioContext: AudioContext | null = null
+
 function getBrowserName(): string {
   const ua = navigator.userAgent
   if (ua.includes("Edg/")) return "Microsoft Edge (SaaS Admin)"
@@ -72,22 +92,28 @@ export async function subscribeSaasWebPush(
     await navigator.serviceWorker.ready
 
     const vapidRes = await fetch(`${API_BASE_URL}/notifications/vapid-public-key`)
-    const vapidJson = await vapidRes.json()
-    if (!vapidJson.success || !vapidJson.vapidPublicKey) {
-      throw new Error("Failed to retrieve VAPID public key from server")
+    const vapidJson = await vapidRes.json().catch(() => ({}))
+    if (!vapidRes.ok || !vapidJson.success || !vapidJson.vapidPublicKey) {
+      throw new Error(vapidJson.message || "Failed to retrieve VAPID public key from server")
     }
 
+    const expectedKeyBytes = urlBase64ToUint8Array(vapidJson.vapidPublicKey)
     let subscription = await registration.pushManager.getSubscription()
+    if (subscription && !subscriptionMatchesVapidKey(subscription, expectedKeyBytes)) {
+      // Server VAPID key rotated: unsubscribe stale browser registration before re-subscribing
+      await subscription.unsubscribe().catch(() => {})
+      subscription = null
+    }
+
     if (!subscription) {
-      const convertedKey = urlBase64ToUint8Array(vapidJson.vapidPublicKey)
       subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: convertedKey as BufferSource,
+        applicationServerKey: expectedKeyBytes as BufferSource,
       })
     }
 
     const cleanToken = token.startsWith("Bearer ") ? token.slice(7) : token
-    await fetch(`${API_BASE_URL}/notifications/device-token`, {
+    const regRes = await fetch(`${API_BASE_URL}/notifications/device-token`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -99,6 +125,11 @@ export async function subscribeSaasWebPush(
         device_name: getBrowserName(),
       }),
     })
+
+    if (!regRes.ok) {
+      const errBody = await regRes.json().catch(() => ({}))
+      throw new Error(errBody.message || `Device token registration failed (HTTP ${regRes.status})`)
+    }
 
     localStorage.setItem("saas_web_push_subscribed", "true")
     return { success: true }
@@ -121,6 +152,7 @@ export async function unsubscribeSaasWebPush(token?: string | null): Promise<voi
         const cleanToken = token.startsWith("Bearer ") ? token.slice(7) : token
         await fetch(`${API_BASE_URL}/notifications/device-token`, {
           method: "DELETE",
+          keepalive: true,
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${cleanToken}`,
@@ -143,7 +175,11 @@ export function playNotificationChime(): void {
       window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
     if (!AudioContextClass) return
 
-    const ctx = new AudioContextClass()
+    // Reuse a single AudioContext across alerts so browsers do not exhaust the ~6-context limit
+    if (!sharedAudioContext || sharedAudioContext.state === "closed") {
+      sharedAudioContext = new AudioContextClass()
+    }
+    const ctx = sharedAudioContext
     if (ctx.state === "suspended") {
       ctx.resume().catch(() => {})
     }

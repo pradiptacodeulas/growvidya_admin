@@ -90,7 +90,6 @@ export default function CreatePackage() {
   const [freeTrialDays, setFreeTrialDays] = useDraftState<number | "">(FORM_DRAFT_KEY, "freeTrialDays", "")
   const [maxStudents, setMaxStudents] = useDraftState<number | "">(FORM_DRAFT_KEY, "maxStudents", "")
   const [includedStorageGb, setIncludedStorageGb] = useDraftState<number | "">(FORM_DRAFT_KEY, "includedStorageGb", "")
-  const [includedPushCredits, setIncludedPushCredits] = useDraftState<number | "">(FORM_DRAFT_KEY, "includedPushCredits", "")
   const [includedSmsCredits, setIncludedSmsCredits] = useDraftState<number | "">(FORM_DRAFT_KEY, "includedSmsCredits", "")
   const [isPopular, setIsPopular] = useDraftState<1 | 0>(FORM_DRAFT_KEY, "isPopular", 0)
   const [status, setStatus] = useDraftState<1 | 2>(FORM_DRAFT_KEY, "status", 1)
@@ -319,7 +318,6 @@ export default function CreatePackage() {
         free_trial_days: freeTrialDays === "" ? 0 : Number(freeTrialDays),
         max_students: Number(maxStudents) || 0,
         included_storage_gb: includedStorageGb === "" ? 0 : Math.max(0, Number(includedStorageGb)),
-        included_push_credits: includedPushCredits === "" ? 0 : Math.max(0, Number(includedPushCredits)),
         included_sms_credits: includedSmsCredits === "" ? 0 : Math.max(0, Number(includedSmsCredits)),
         is_popular: isPopular,
         status,
@@ -746,30 +744,6 @@ export default function CreatePackage() {
                 </div>
                 <span className="text-[10px] text-muted-foreground">
                   Used when Billing Cycle is Free Trial (e.g. 14 or 30 days).
-                </span>
-              </div>
-
-              {/* Included Push Notification Credits (Optional) */}
-              <div className="space-y-1.5">
-                <Label htmlFor="included_push_credits" className="text-xs font-semibold">
-                  Included Push Credits (Optional)
-                </Label>
-                <Input
-                  id="included_push_credits"
-                  type="number"
-                  min="0"
-                  placeholder="0 (Optional)"
-                  value={includedPushCredits}
-                  onChange={(e) =>
-                    setIncludedPushCredits(
-                      e.target.value === "" ? "" : Math.max(0, Number(e.target.value))
-                    )
-                  }
-                  disabled={isSubmitting}
-                  className="h-9 text-xs"
-                />
-                <span className="text-[10px] text-muted-foreground">
-                  Credited automatically to school push wallet on plan activation.
                 </span>
               </div>
 

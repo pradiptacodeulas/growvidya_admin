@@ -278,7 +278,7 @@ export async function setActiveEmailProviderApi(
 }
 
 // ==========================================
-// 3. OPTIONAL SUBSCRIPTION COMMUNICATION TOGGLES & NOTIFICATION CREDIT PRICING
+// 3. OPTIONAL SUBSCRIPTION COMMUNICATION TOGGLES & SMS CREDIT PRICING
 // ==========================================
 
 export async function fetchCommunicationSettingsApi(
@@ -323,7 +323,7 @@ export async function fetchNotificationPricingApi(
   )
   return handleResponse<NotificationPricingItem[]>(
     response,
-    "Failed to fetch notification credit pricing"
+    "Failed to fetch SMS credit pricing"
   )
 }
 
@@ -341,7 +341,7 @@ export async function updateNotificationPricingApi(
   )
   return handleResponse<NotificationPricingItem[]>(
     response,
-    "Failed to update notification credit pricing"
+    "Failed to update SMS credit pricing"
   )
 }
 
@@ -360,7 +360,7 @@ export async function toggleNotificationPricingStatusApi(
   )
   return handleResponse<NotificationPricingItem>(
     response,
-    "Failed to update notification status"
+    "Failed to update SMS pricing status"
   )
 }
 
@@ -395,7 +395,7 @@ export async function fetchNotificationBuyersApi(
       has_next_page?: boolean
       has_prev_page?: boolean
     }
-  }>(response, "Failed to fetch notification credit buyers")
+  }>(response, "Failed to fetch SMS credit buyers")
 
   const rawPag = data?.pagination || {}
   const page = Number(rawPag.page ?? rawPag.current_page ?? params?.page ?? 1) || 1
@@ -436,7 +436,7 @@ export async function approveNotificationOrderApi(
   )
   return handleResponse<unknown>(
     response,
-    "Failed to approve offline notification credit order"
+    "Failed to approve offline SMS credit order"
   )
 }
 
@@ -455,7 +455,7 @@ export async function rejectNotificationOrderApi(
   )
   return handleResponse<unknown>(
     response,
-    "Failed to reject offline notification credit order"
+    "Failed to reject offline SMS credit order"
   )
 }
 
@@ -470,7 +470,7 @@ export async function fetchNotificationBuyerLedgerApi(
   )
   return handleResponse<NotificationLedgerEntry[]>(
     response,
-    "Failed to fetch notification wallet ledger"
+    "Failed to fetch SMS wallet ledger"
   )
 }
 

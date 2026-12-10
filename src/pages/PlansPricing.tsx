@@ -616,11 +616,9 @@ export default function PlansPricing() {
                                 : "No Base Storage"}
                             </span>
                           </div>
-                          {((pkg.included_push_credits ?? 0) > 0 || (pkg.included_sms_credits ?? 0) > 0) && (
+                          {(pkg.included_sms_credits ?? 0) > 0 && (
                             <div className="text-[11px] text-muted-foreground">
-                              {(pkg.included_push_credits ?? 0) > 0 && `${pkg.included_push_credits?.toLocaleString("en-IN")} Push`}
-                              {(pkg.included_push_credits ?? 0) > 0 && (pkg.included_sms_credits ?? 0) > 0 && " • "}
-                              {(pkg.included_sms_credits ?? 0) > 0 && `${pkg.included_sms_credits?.toLocaleString("en-IN")} SMS`}
+                              {`${pkg.included_sms_credits?.toLocaleString("en-IN")} SMS`}
                             </div>
                           )}
                         </div>

@@ -1085,7 +1085,7 @@ export default function SchoolsSubscriptions() {
               Approve Offline Bank Transfer & Activate Plan
             </DialogTitle>
             <DialogDescription>
-              Verify the school&apos;s UTR / bank transfer reference below. Approving generates a Zero-GST Invoice, activates bundled add-ons, and credits any purchased SMS/Push packs.
+              Verify the school&apos;s UTR / bank transfer reference below. Approving generates a Zero-GST Invoice, activates bundled add-ons, and credits any purchased SMS packs.
             </DialogDescription>
           </DialogHeader>
 

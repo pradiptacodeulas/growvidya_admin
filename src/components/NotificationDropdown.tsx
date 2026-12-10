@@ -129,6 +129,8 @@ export function NotificationDropdown() {
         toast.success("Desktop push notifications enabled")
       } else if (res.reason === "permission_denied") {
         toast.error("Notification permission was blocked by the browser")
+      } else {
+        toast.error(res.error || "Could not register this browser for push alerts")
       }
     } finally {
       setEnablingPush(false)
@@ -203,6 +205,12 @@ export function NotificationDropdown() {
             <div className="flex items-center gap-1.5 border-b border-border/60 bg-emerald-500/5 px-4 py-1.5 text-[11px] text-emerald-600 font-medium">
               <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
               <span>Desktop push alerts active</span>
+            </div>
+          )}
+
+          {isWebPushSupported() && pushPerm === "denied" && (
+            <div className="border-b border-border/60 bg-amber-500/10 px-4 py-2 text-[11px] text-amber-700 dark:text-amber-400">
+              Desktop notifications are blocked in your browser. Click the site-info icon in the address bar and allow Notifications to re-enable alerts.
             </div>
           )}
 

@@ -278,7 +278,7 @@ export default function Overview() {
       displayValue: formatCurrency(stats?.revenueSummary?.storageRevenue || 0),
     },
     {
-      label: "Notification Credits",
+      label: "SMS Credits",
       value: stats?.revenueSummary?.notificationRevenue || 0,
       color: "#f59e0b",
       displayValue: formatCurrency(stats?.revenueSummary?.notificationRevenue || 0),

@@ -54,11 +54,8 @@ import {
 const INITIAL_COUNTS: NotificationBuyerCounts = {
   total_schools: 0,
   total_sms_balance: 0,
-  total_push_balance: 0,
   total_sms_purchased: 0,
-  total_push_purchased: 0,
   total_sms_used: 0,
-  total_push_used: 0,
   total_revenue: 0,
 }
 
@@ -108,7 +105,7 @@ export default function NotificationBuyers() {
       if (data.counts) setCounts(data.counts)
       if (data.pagination) setPagination(data.pagination)
     } catch (err: any) {
-      toast.error(err.message || "Failed to load notification credit buyers.")
+      toast.error(err.message || "Failed to load SMS credit buyers.")
     } finally {
       setIsLoading(false)
     }
@@ -127,7 +124,7 @@ export default function NotificationBuyers() {
       const rows = await fetchNotificationBuyerLedgerApi(token, buyer.school_id)
       setLedgerEntries(Array.isArray(rows) ? rows : [])
     } catch (err: any) {
-      toast.error(err.message || "Failed to load notification ledger.")
+      toast.error(err.message || "Failed to load SMS wallet ledger.")
     } finally {
       setIsLoadingLedger(false)
     }
@@ -138,7 +135,7 @@ export default function NotificationBuyers() {
     try {
       setProcessingOrderId(orderId)
       await approveNotificationOrderApi(token, orderId)
-      toast.success("Offline notification credit order approved and credited to school wallet.")
+      toast.success("Offline SMS credit order approved and credited to school SMS wallet.")
       loadBuyers()
     } catch (err: any) {
       toast.error(err.message || "Failed to approve order.")
@@ -154,7 +151,7 @@ export default function NotificationBuyers() {
     try {
       setProcessingOrderId(orderId)
       await rejectNotificationOrderApi(token, orderId, reason.trim())
-      toast.success("Offline notification credit order rejected.")
+      toast.success("Offline SMS credit order rejected.")
       loadBuyers()
     } catch (err: any) {
       toast.error(err.message || "Failed to reject order.")
@@ -184,10 +181,10 @@ export default function NotificationBuyers() {
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-              Notification Credit Buyers
+              SMS Credit Buyers
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Schools with notification credit wallets and purchase history.
+              Schools with SMS credit wallets and purchase history.
             </p>
           </div>
         </div>
@@ -205,7 +202,7 @@ export default function NotificationBuyers() {
       </div>
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="border border-border/80 shadow-xs">
           <CardContent className="p-4 flex items-center justify-between">
             <div>
@@ -248,23 +245,6 @@ export default function NotificationBuyers() {
             </div>
           </CardContent>
         </Card>
-
-        <Card className="border border-border/80 shadow-xs">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-xs text-muted-foreground font-medium">Push Credits (Bal / Purchased)</p>
-              <p className="text-lg font-bold mt-1">
-                {counts.total_push_balance.toLocaleString("en-IN")} /{" "}
-                <span className="text-muted-foreground text-sm">
-                  {counts.total_push_purchased.toLocaleString("en-IN")}
-                </span>
-              </p>
-            </div>
-            <div className="p-2.5 rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400">
-              <Bell className="size-5" />
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Search Bar */}
@@ -297,7 +277,7 @@ export default function NotificationBuyers() {
               <Badge className="bg-amber-500 text-white text-[10px]">
                 {pendingOrders.length} Pending
               </Badge>
-              <span>Offline Bank Transfer Notification Credit Orders</span>
+              <span>Offline Bank Transfer SMS Credit Orders</span>
             </div>
           </div>
           <div className="overflow-x-auto">
@@ -306,7 +286,6 @@ export default function NotificationBuyers() {
                 <TableRow className="bg-muted/30">
                   <TableHead className="text-xs font-semibold">Order</TableHead>
                   <TableHead className="text-xs font-semibold">School</TableHead>
-                  <TableHead className="text-xs font-semibold">Push Credits</TableHead>
                   <TableHead className="text-xs font-semibold">SMS Credits</TableHead>
                   <TableHead className="text-xs font-semibold">Amount</TableHead>
                   <TableHead className="text-xs font-semibold">UTR / Ref</TableHead>
@@ -323,9 +302,6 @@ export default function NotificationBuyers() {
                       <div className="text-[11px] text-muted-foreground">
                         {ord.school_email || ord.school_phone || "—"}
                       </div>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs">
-                      {Number(ord.push_units ?? ord.push_qty ?? 0).toLocaleString("en-IN")}
                     </TableCell>
                     <TableCell className="font-mono text-xs">
                       {Number(ord.sms_units ?? ord.sms_qty ?? 0).toLocaleString("en-IN")}
@@ -387,8 +363,6 @@ export default function NotificationBuyers() {
                 <TableHead className="text-xs font-semibold">School</TableHead>
                 <TableHead className="text-xs font-semibold">SMS Balance</TableHead>
                 <TableHead className="text-xs font-semibold">SMS Purchased / Used</TableHead>
-                <TableHead className="text-xs font-semibold">Push Balance</TableHead>
-                <TableHead className="text-xs font-semibold">Push Purchased / Used</TableHead>
                 <TableHead className="text-xs font-semibold">Total Spent</TableHead>
                 <TableHead className="text-xs font-semibold">Updated</TableHead>
                 <TableHead className="text-xs font-semibold text-right">Actions</TableHead>
@@ -398,7 +372,7 @@ export default function NotificationBuyers() {
               {isLoading ? (
                 Array.from({ length: 5 }).map((_, idx) => (
                   <TableRow key={idx}>
-                    {Array.from({ length: 8 }).map((__, cIdx) => (
+                    {Array.from({ length: 6 }).map((__, cIdx) => (
                       <TableCell key={cIdx}>
                         <Skeleton className="h-5 w-full" />
                       </TableCell>
@@ -407,8 +381,8 @@ export default function NotificationBuyers() {
                 ))
               ) : buyers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-10 text-center text-xs text-muted-foreground">
-                    No notification credit buyers found.
+                  <TableCell colSpan={6} className="py-10 text-center text-xs text-muted-foreground">
+                    No SMS credit buyers found.
                   </TableCell>
                 </TableRow>
               ) : (
@@ -426,13 +400,6 @@ export default function NotificationBuyers() {
                     <TableCell className="font-mono text-xs text-muted-foreground">
                       {Number(b.total_sms_purchased || 0).toLocaleString("en-IN")} /{" "}
                       {Number(b.total_sms_used || 0).toLocaleString("en-IN")}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs font-semibold">
-                      {Number(b.push_balance || 0).toLocaleString("en-IN")}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-muted-foreground">
-                      {Number(b.total_push_purchased || 0).toLocaleString("en-IN")} /{" "}
-                      {Number(b.total_push_used || 0).toLocaleString("en-IN")}
                     </TableCell>
                     <TableCell className="font-mono text-xs font-semibold">
                       ₹{Number(b.total_amount_spent || 0).toLocaleString("en-IN")}
@@ -473,10 +440,10 @@ export default function NotificationBuyers() {
         <DialogContent className="sm:max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base font-bold">
-              Notification Credit Ledger — {selectedBuyer?.school_name}
+              SMS Credit Ledger — {selectedBuyer?.school_name}
             </DialogTitle>
             <DialogDescription className="text-xs">
-              Recent credit purchases and usage history from the database.
+              Recent SMS credit purchases and usage history from the database.
             </DialogDescription>
           </DialogHeader>
 

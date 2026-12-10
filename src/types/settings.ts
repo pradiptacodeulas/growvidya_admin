@@ -79,7 +79,7 @@ export interface CommunicationSettings {
 
 export interface NotificationPricingItem {
   id?: number
-  channel: "sms" | "push"
+  channel: "sms"
   pack_name: string
   unit_price: number | string
   min_qty: number
@@ -97,11 +97,8 @@ export interface NotificationBuyerWallet {
   school_phone?: string | null
   school_status: 1 | 2
   sms_balance: number
-  push_balance: number
   total_sms_purchased: number
-  total_push_purchased: number
   total_sms_used: number
-  total_push_used: number
   total_amount_spent: number | string
   updated_at?: string
 }
@@ -109,11 +106,8 @@ export interface NotificationBuyerWallet {
 export interface NotificationBuyerCounts {
   total_schools: number
   total_sms_balance: number
-  total_push_balance: number
   total_sms_purchased: number
-  total_push_purchased: number
   total_sms_used: number
-  total_push_used: number
   total_revenue: number
   pending_orders_count?: number
 }
@@ -129,9 +123,6 @@ export interface PendingNotificationOrder {
   sms_qty?: number
   sms_units?: number
   sms_amount?: number | string
-  push_qty?: number
-  push_units?: number
-  push_amount?: number | string
   notifications_amount: number | string
   grand_total?: number | string
   total_amount?: number | string
@@ -152,7 +143,7 @@ export interface PendingNotificationOrder {
 export interface NotificationLedgerEntry {
   id: number
   school_id: number
-  channel: "sms" | "push"
+  channel: "sms"
   entry_type: "credit" | "debit" | "adjustment"
   units: number
   balance_after: number

@@ -2,7 +2,7 @@ import { useEffect } from "react"
 import { Provider } from "react-redux"
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router"
 import { store, useAppDispatch, useAppSelector } from "@/store/store"
-import { fetchAdminProfile } from "@/store/authSlice"
+import { fetchAdminProfile, logout } from "@/store/authSlice"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { AppSidebar } from "@/components/AppSidebar"
@@ -265,9 +265,9 @@ function DashboardLayout({ children }: { children: React.ReactNode }) {
       case "/storage-plans":
         return "Manage Storage Plans"
       case "/notifications":
-        return "Notification Credit Pricing"
+        return "SMS Credit Pricing"
       case "/notifications/buyers":
-        return "Notification Credit Buyers"
+        return "SMS Credit Buyers"
       case "/coupons":
         return "Coupons"
       case "/bank-accounts":
@@ -823,6 +823,18 @@ export default function App() {
         capture: true,
       })
     }
+  }, [])
+
+  // Cross-tab logout synchronization: if another tab clears growvidya_token, sign out immediately
+  useEffect(() => {
+    const handleStorageChange = (event: StorageEvent) => {
+      if (event.newValue !== null) return
+      if (event.key === null || event.key === "growvidya_token") {
+        store.dispatch(logout())
+      }
+    }
+    window.addEventListener("storage", handleStorageChange)
+    return () => window.removeEventListener("storage", handleStorageChange)
   }, [])
 
   return (

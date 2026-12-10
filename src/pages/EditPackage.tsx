@@ -93,7 +93,6 @@ export default function EditPackage() {
   const [freeTrialDays, setFreeTrialDays] = useState<number | "">("")
   const [maxStudents, setMaxStudents] = useState<number | "">("")
   const [includedStorageGb, setIncludedStorageGb] = useState<number | "">("")
-  const [includedPushCredits, setIncludedPushCredits] = useState<number | "">("")
   const [includedSmsCredits, setIncludedSmsCredits] = useState<number | "">("")
   const [isPopular, setIsPopular] = useState<1 | 0>(0)
   const [status, setStatus] = useState<1 | 2>(1)
@@ -159,13 +158,6 @@ export default function EditPackage() {
             pkg.included_storage_gb !== null &&
             Number(pkg.included_storage_gb) > 0
             ? Number(pkg.included_storage_gb)
-            : ""
-        )
-        setIncludedPushCredits(
-          pkg.included_push_credits !== undefined &&
-            pkg.included_push_credits !== null &&
-            Number(pkg.included_push_credits) > 0
-            ? Number(pkg.included_push_credits)
             : ""
         )
         setIncludedSmsCredits(
@@ -373,7 +365,6 @@ export default function EditPackage() {
         free_trial_days: freeTrialDays === "" ? 0 : Number(freeTrialDays),
         max_students: Number(maxStudents) || 0,
         included_storage_gb: includedStorageGb === "" ? 0 : Math.max(0, Number(includedStorageGb)),
-        included_push_credits: includedPushCredits === "" ? 0 : Math.max(0, Number(includedPushCredits)),
         included_sms_credits: includedSmsCredits === "" ? 0 : Math.max(0, Number(includedSmsCredits)),
         is_popular: isPopular,
         status,
@@ -820,30 +811,6 @@ export default function EditPackage() {
                   </div>
                   <span className="text-[10px] text-muted-foreground">
                     Number of free trial days (0 for paid plans, or e.g. 14, 30).
-                  </span>
-                </div>
-
-                {/* Included Push Notification Credits (Optional) */}
-                <div className="space-y-1.5">
-                  <Label htmlFor="included_push_credits" className="text-xs font-semibold">
-                    Included Push Credits (Optional)
-                  </Label>
-                  <Input
-                    id="included_push_credits"
-                    type="number"
-                    min="0"
-                    placeholder="0 (Optional)"
-                    value={includedPushCredits}
-                    onChange={(e) =>
-                      setIncludedPushCredits(
-                        e.target.value === "" ? "" : Math.max(0, Number(e.target.value))
-                      )
-                    }
-                    disabled={isSubmitting}
-                    className="h-9 text-xs"
-                  />
-                  <span className="text-[10px] text-muted-foreground">
-                    Credited automatically to school push wallet on plan activation.
                   </span>
                 </div>
 
