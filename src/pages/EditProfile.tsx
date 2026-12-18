@@ -161,11 +161,6 @@ export default function EditProfile() {
       return
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image file size must be less than 5MB.")
-      return
-    }
-
     setAvatarFile(file)
     if (avatarPreview && avatarPreview.startsWith("blob:")) {
       URL.revokeObjectURL(avatarPreview)
@@ -324,7 +319,7 @@ export default function EditProfile() {
                         Profile Avatar Picture
                       </div>
                       <p className="text-xs text-muted-foreground leading-relaxed">
-                        Upload a clear JPG, PNG, or WEBP photo. File size limit is 5MB.
+                        Upload a clear JPG, PNG, or WEBP photo.
                       </p>
 
                       <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1.5">

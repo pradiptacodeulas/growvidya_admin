@@ -115,11 +115,6 @@ export default function EditBankAccount() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("File size exceeds 5MB limit. Please choose a smaller image.")
-      return
-    }
-
     if (!file.type.startsWith("image/")) {
       toast.error("Please upload a valid image file (PNG, JPG, JPEG, WEBP, SVG).")
       return
@@ -491,7 +486,7 @@ export default function EditBankAccount() {
                     Click to upload Payment QR Code
                   </p>
                   <p className="text-[11px] text-muted-foreground mt-1">
-                    Supports PNG, JPG, JPEG, WEBP, SVG (Max 5MB)
+                    Supports PNG, JPG, JPEG, WEBP, SVG
                   </p>
                 </div>
               ) : (

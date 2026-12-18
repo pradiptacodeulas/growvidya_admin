@@ -108,11 +108,6 @@ export default function CreateRfidCard() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("File size exceeds 10MB limit. Please choose a smaller image.")
-      return
-    }
-
     if (!file.type.startsWith("image/")) {
       toast.error("Please upload a valid image file (PNG, JPG, JPEG, WEBP, SVG).")
       return
@@ -493,7 +488,6 @@ export default function CreateRfidCard() {
 
                 <div className="text-xs text-muted-foreground space-y-1">
                   <p>• Accepted formats: JPG, PNG, WEBP, SVG.</p>
-                  <p>• Maximum file size: 10MB.</p>
                   <p>• Recommended transparent background or white backdrop.</p>
                 </div>
               </div>

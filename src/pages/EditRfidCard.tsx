@@ -145,11 +145,6 @@ export default function EditRfidCard() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    if (file.size > 10 * 1024 * 1024) {
-      toast.error("File size exceeds 10MB limit. Please choose a smaller image.")
-      return
-    }
-
     if (!file.type.startsWith("image/")) {
       toast.error("Please upload a valid image file (PNG, JPG, JPEG, WEBP, SVG).")
       return
@@ -498,7 +493,7 @@ export default function EditRfidCard() {
               <span>Card Product Photo</span>
             </CardTitle>
             <CardDescription className="text-xs">
-              Upload a clear product photo or catalog rendering (PNG, JPG, WEBP, up to 10MB).
+              Upload a clear product photo or catalog rendering (PNG, JPG, WEBP, SVG).
             </CardDescription>
           </CardHeader>
           <CardContent className="p-5">
@@ -552,7 +547,7 @@ export default function EditRfidCard() {
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Accepted formats: PNG, JPG, JPEG, WEBP, SVG. Max file size: 10MB.
+                  Accepted formats: PNG, JPG, JPEG, WEBP, SVG.
                   {selectedFile && (
                     <span className="block text-primary font-medium mt-1">
                       Selected: {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)

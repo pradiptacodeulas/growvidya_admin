@@ -454,7 +454,6 @@ export default function SupportTicketDetails() {
                       <input
                         ref={fileInputRef}
                         type="file"
-                        accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.txt,.csv,.xls,.xlsx"
                         onChange={(e) => setAttachmentFile(e.target.files?.[0] || null)}
                         className="text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-md file:border file:border-border file:text-xs file:font-medium file:bg-muted/50 hover:file:bg-muted cursor-pointer max-w-[240px]"
                       />
