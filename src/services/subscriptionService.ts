@@ -1,4 +1,5 @@
 import { API_BASE_URL, SERVER_BASE_URL } from "@/config/api"
+import { encodeParam } from "@/utils/idHelper"
 import {
   openPdfLoadingTab,
   openSubscriptionTaxInvoiceInTab,
@@ -585,9 +586,9 @@ export async function fetchSubscriptionsApi(
  */
 export async function fetchSubscriptionByIdApi(
   token: string,
-  id: number
+  id: number | string
 ): Promise<SchoolSubscription> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/${id}`, {
+  const response = await fetch(`${API_BASE_URL}/subscriptions/${encodeURIComponent(encodeParam(id))}`, {
     method: "GET",
     headers: getAuthHeaders(token),
   })
@@ -603,7 +604,7 @@ export async function approveSubscriptionApi(
   id: number,
   payload: ApproveSubscriptionPayload = {}
 ): Promise<SchoolSubscription> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/${id}/approve`, {
+  const response = await fetch(`${API_BASE_URL}/subscriptions/${encodeURIComponent(encodeParam(id))}/approve`, {
     method: "POST",
     headers: getAuthHeaders(token),
     body: JSON.stringify(payload),
@@ -620,7 +621,7 @@ export async function rejectSubscriptionApi(
   id: number,
   payload: RejectSubscriptionPayload = {}
 ): Promise<SchoolSubscription> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/${id}/reject`, {
+  const response = await fetch(`${API_BASE_URL}/subscriptions/${encodeURIComponent(encodeParam(id))}/reject`, {
     method: "POST",
     headers: getAuthHeaders(token),
     body: JSON.stringify(payload),
@@ -643,7 +644,7 @@ export async function verifySubscriptionApi(
     endDate?: string
   }
 ): Promise<SchoolSubscription> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/${id}/verify`, {
+  const response = await fetch(`${API_BASE_URL}/subscriptions/${encodeURIComponent(encodeParam(id))}/verify`, {
     method: "POST",
     headers: getAuthHeaders(token),
     body: JSON.stringify(payload),
@@ -660,7 +661,7 @@ export async function extendSubscriptionApi(
   id: number,
   payload: { endDate: string; notes?: string }
 ): Promise<{ success: boolean; message: string }> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/${id}/extend`, {
+  const response = await fetch(`${API_BASE_URL}/subscriptions/${encodeURIComponent(encodeParam(id))}/extend`, {
     method: "POST",
     headers: getAuthHeaders(token),
     body: JSON.stringify(payload),
@@ -677,7 +678,7 @@ export async function updateSubscriptionStatusApi(
   id: number,
   payload: { status: "active" | "suspended" | "expired" | "trial" | "inactive"; notes?: string }
 ): Promise<{ success: boolean; message: string }> {
-  const response = await fetch(`${API_BASE_URL}/subscriptions/${id}/status`, {
+  const response = await fetch(`${API_BASE_URL}/subscriptions/${encodeURIComponent(encodeParam(id))}/status`, {
     method: "PATCH",
     headers: getAuthHeaders(token),
     body: JSON.stringify(payload),

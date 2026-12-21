@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react"
 import { useParams, useNavigate, Link } from "react-router"
+import { encodeParam } from "@/utils/idHelper"
 import { useAppSelector } from "@/store/store"
 import {
   fetchSaasSupportTicketByIdApi,
@@ -706,7 +707,7 @@ export default function SupportTicketDetails() {
                     {ticket.subscription_id && (
                       <div className="pt-1">
                         <Link
-                          to={`/subscriptions/${ticket.subscription_id}`}
+                          to={`/subscriptions/${encodeParam(ticket.subscription_id)}`}
                           className="text-primary hover:underline font-medium inline-flex items-center gap-1 text-[11px]"
                         >
                           View Subscription Details

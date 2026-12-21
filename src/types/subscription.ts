@@ -334,6 +334,61 @@ export interface SubscriptionSchoolAdmin {
   status: number
 }
 
+export interface SubscriptionRenewalRecord {
+  id: number
+  plan_id: number
+  plan_name: string | null
+  plan_code: string | null
+  billing_cycle: BillingCycle | null
+  status: SchoolSubscriptionStatus
+  payment_status: SchoolPaymentStatus
+  amount_paid: number | string
+  start_date: string | null
+  end_date: string | null
+  invoice_no: string | null
+  payment_gateway: string | null
+  renewed_at: string | null
+  created_at: string | null
+}
+
+export interface SubscriptionRenewalSummary {
+  renewal_count: number
+  pending_renewal_count: number
+  last_renewed_at: string | null
+  renewals: SubscriptionRenewalRecord[]
+}
+
+export interface SubscriptionHistoryEntry {
+  id: number
+  plan_id: number
+  plan_name: string | null
+  plan_code: string | null
+  billing_cycle: BillingCycle | null
+  action_type: string | null
+  renewal_number: number | null
+  status: SchoolSubscriptionStatus
+  payment_status: SchoolPaymentStatus
+  plan_amount?: number | string | null
+  addons_amount?: number | string | null
+  amount_paid: number | string
+  original_amount?: number | string | null
+  discount_amount?: number | string | null
+  coupon_code?: string | null
+  payment_gateway?: string | null
+  payment_transaction_id?: string | null
+  invoice_no?: string | null
+  order_no?: string | null
+  company_bank_name?: string | null
+  company_account_number?: string | null
+  company_ifsc_code?: string | null
+  start_date: string | null
+  end_date: string | null
+  purchase_date: string | null
+  renewal_date: string | null
+  verified_at: string | null
+  created_at: string | null
+}
+
 export interface SubscriptionUsageSummary {
   registration_type: "single" | "multiple" | string
   branches: {
@@ -461,6 +516,9 @@ export interface SchoolSubscription {
   rejection_reason?: string | null
   order_details?: OrderInvoiceDetails | null
   audit_logs?: SubscriptionAuditLog[]
+  renewal_count?: number
+  renewal_summary?: SubscriptionRenewalSummary
+  subscription_history?: SubscriptionHistoryEntry[]
   created_at: string
   updated_at?: string | null
 }

@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from "react"
-import { useParams, Link } from "react-router"
+import { useParams, useNavigate, useLocation, Link } from "react-router"
 import { useAppSelector } from "@/store/store"
 import { usePermission } from "@/hooks/usePermission"
+import { decodeNumericId, encodeParam, isRawNumericParam } from "@/utils/idHelper"
 import {
   fetchSubscriptionByIdApi,
   approveSubscriptionApi,
@@ -64,6 +65,8 @@ import {
   Globe,
   Shield,
   Database,
+  Repeat,
+  Eye,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -112,6 +115,8 @@ function formatDateTime(dateStr?: string | null) {
 
 export default function SubscriptionDetails() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
+  const location = useLocation()
   const token = useAppSelector((state) => state.auth.token)
   const { can } = usePermission()
   const canManageSubscription = can(["subscriptions", "schools"], "can_manage")
@@ -145,16 +150,30 @@ export default function SubscriptionDetails() {
   const [isInvoiceOpen, setIsInvoiceOpen] = useState(false)
   const [isPrintingPdf, setIsPrintingPdf] = useState(false)
 
+  // Normalize unencoded numeric URLs (e.g. /subscriptions/2 -> /subscriptions/Mg==)
+  useEffect(() => {
+    if (!id || !isRawNumericParam(id)) return
+    const decoded = decodeNumericId(id)
+    if (decoded === null) return
+    const basePrefix = location.pathname.startsWith("/schools-subscriptions/")
+      ? "/schools-subscriptions"
+      : "/subscriptions"
+    navigate(`${basePrefix}/${encodeParam(decoded)}${location.search}${location.hash}`, {
+      replace: true,
+    })
+  }, [id, location.pathname, location.search, location.hash, navigate])
+
   const loadSubscription = useCallback(
     async (showLoading = true) => {
       if (!token || !id) return
+      if (isRawNumericParam(id) && decodeNumericId(id) !== null) return
       if (showLoading) setIsLoading(true)
       else setIsRefreshing(true)
       setError(null)
 
       try {
-        const subId = parseInt(id, 10)
-        if (isNaN(subId)) {
+        const subId = decodeNumericId(id)
+        if (subId === null) {
           throw new Error("Invalid subscription ID specified.")
         }
         const data = await fetchSubscriptionByIdApi(token, subId)
@@ -441,6 +460,16 @@ export default function SubscriptionDetails() {
   const auditLogs = subscription.audit_logs || []
   const usageSummary = subscription.usage_summary || null
   const schoolAdmin = subscription.school_admin || null
+  const renewalSummary = subscription.renewal_summary ?? null
+  const subscriptionHistory = Array.isArray(subscription.subscription_history)
+    ? subscription.subscription_history
+    : null
+  const renewalCount =
+    typeof renewalSummary?.renewal_count === "number"
+      ? renewalSummary.renewal_count
+      : typeof subscription.renewal_count === "number"
+      ? subscription.renewal_count
+      : null
   const invoiceNumber =
     subscription.invoice_no ||
     orderDetails?.invoice_no ||
@@ -509,6 +538,14 @@ export default function SubscriptionDetails() {
             {subscription.action_type && (
               <Badge variant="outline" className="uppercase font-mono text-[11px]">
                 {subscription.action_type.replace("_", " ")}
+              </Badge>
+            )}
+            {renewalCount !== null && (
+              <Badge className="bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border-indigo-500/30 gap-1.5 font-medium px-3 py-1 text-xs">
+                <Repeat className="size-3.5" />
+                {renewalCount === 0
+                  ? "0 Renewals"
+                  : `Renewed ${renewalCount.toLocaleString("en-IN")} ${renewalCount === 1 ? "Time" : "Times"}`}
               </Badge>
             )}
           </div>
@@ -1341,6 +1378,30 @@ export default function SubscriptionDetails() {
                   <span className="text-xs text-muted-foreground block mb-0.5">Subscription Status</span>
                   <div>{renderStatusBadge(subscription.status)}</div>
                 </div>
+
+                {renewalCount !== null && (
+                  <div className="sm:col-span-2 pt-3 border-t">
+                    <span className="text-xs text-muted-foreground block mb-1">
+                      School Subscription Renewals
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-foreground text-base">
+                        {renewalCount.toLocaleString("en-IN")}{" "}
+                        {renewalCount === 1 ? "Time" : "Times"}
+                      </span>
+                      {renewalSummary?.last_renewed_at && (
+                        <span className="text-xs text-muted-foreground">
+                          • Last renewed on {formatDate(renewalSummary.last_renewed_at)}
+                        </span>
+                      )}
+                      {renewalSummary && renewalSummary.pending_renewal_count > 0 && (
+                        <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30 text-[11px] font-medium">
+                          {renewalSummary.pending_renewal_count} Pending Approval
+                        </Badge>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -1495,118 +1556,278 @@ export default function SubscriptionDetails() {
             </Card>
           )}
 
-          {/* Card: Payment & Transaction Details */}
-          <Card className="shadow-xs">
-            <CardHeader className="pb-3 border-b">
-              <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <CreditCard className="size-4 text-primary" />
-                Payment & Billing Summary (Zero GST)
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                <div>
-                  <span className="text-xs text-muted-foreground block mb-0.5">Payment Status</span>
-                  <div>{renderPaymentBadge(subscription.payment_status)}</div>
-                </div>
-
-                <div>
-                  <span className="text-xs text-muted-foreground block mb-0.5">Net Total Paid</span>
-                  <div className="font-bold text-lg text-emerald-600 dark:text-emerald-400">
-                    {formatCurrency(subscription.amount_paid)}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-xs text-muted-foreground block mb-0.5">Original Gross Amount</span>
-                  <div className="font-medium text-muted-foreground">
-                    {subscription.original_amount
-                      ? formatCurrency(subscription.original_amount)
-                      : formatCurrency(subscription.plan_price)}
-                  </div>
-                </div>
-
-                <div>
-                  <span className="text-xs text-muted-foreground block mb-0.5">Coupon & Discount</span>
-                  {subscription.coupon_code ? (
-                    <div className="flex items-center gap-1.5">
-                      <Badge variant="secondary" className="font-mono text-xs">
-                        {subscription.coupon_code}
+          {/* Unified Card: Complete Subscription, Renewal & Payment History */}
+          {subscriptionHistory !== null && (
+            <Card className="shadow-xs">
+              <CardHeader className="pb-3 border-b">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="text-base font-semibold flex items-center gap-2">
+                    <CreditCard className="size-4 text-primary" />
+                    Subscription &amp; Payment History
+                  </CardTitle>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline" className="text-xs font-medium">
+                      {subscriptionHistory.length}{" "}
+                      {subscriptionHistory.length === 1 ? "Record" : "Records"}
+                    </Badge>
+                    {renewalCount !== null && (
+                      <Badge className="bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border-indigo-500/30 gap-1 text-xs font-semibold">
+                        <Repeat className="size-3" />
+                        {renewalCount === 0
+                          ? "0 Renewals"
+                          : `Renewed ${renewalCount.toLocaleString("en-IN")} ${renewalCount === 1 ? "Time" : "Times"}`}
                       </Badge>
-                      {Number(subscription.discount_amount || 0) > 0 && (
-                        <span className="text-emerald-600 text-xs font-semibold">
-                          (-{formatCurrency(subscription.discount_amount)})
-                        </span>
-                      )}
-                    </div>
-                  ) : (
-                    <span className="text-muted-foreground">No coupon applied</span>
-                  )}
-                </div>
-
-                <div>
-                  <span className="text-xs text-muted-foreground block mb-0.5">Payment Method</span>
-                  <div className="font-medium text-foreground uppercase">
-                    {(subscription.payment_gateway || "Direct / Bank Transfer").replace("_", " ")}
+                    )}
+                    {renewalSummary && renewalSummary.pending_renewal_count > 0 && (
+                      <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30 text-xs font-medium">
+                        {renewalSummary.pending_renewal_count} Pending Renewal
+                      </Badge>
+                    )}
                   </div>
                 </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                {subscriptionHistory.length === 0 ? (
+                  <p className="p-5 text-xs text-muted-foreground">
+                    No subscription history records found for this school.
+                  </p>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-muted/50 text-muted-foreground uppercase border-b font-semibold text-[11px]">
+                        <tr>
+                          <th className="px-3 py-2.5"># &amp; Stage</th>
+                          <th className="px-3 py-2.5">Plan &amp; Invoice</th>
+                          <th className="px-3 py-2.5">Purchase / Renewal Date</th>
+                          <th className="px-3 py-2.5">Start &amp; Expiry Date</th>
+                          <th className="px-3 py-2.5">Payment Amount &amp; Method</th>
+                          <th className="px-3 py-2.5">Payment &amp; Plan Status</th>
+                          <th className="px-3 py-2.5 text-right">Record</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {subscriptionHistory.map((entry, idx) => {
+                          const isCurrentRecord = entry.id === subscription.id
+                          const isRenewal = entry.action_type === "renewal"
+                          const stageLabel =
+                            entry.action_type === "renewal"
+                              ? entry.renewal_number
+                                ? `Renewal #${entry.renewal_number}`
+                                : "Renewal"
+                              : entry.action_type === "trial"
+                              ? "Free Trial"
+                              : entry.action_type === "onboarding"
+                              ? "Initial Purchase"
+                              : entry.action_type === "upgrade"
+                              ? "Upgrade"
+                              : entry.action_type === "manual_override"
+                              ? "Manual Override"
+                              : entry.action_type
+                              ? entry.action_type.replace(/_/g, " ")
+                              : "Subscription"
+                          const copyIdKey = `hist_txn_${entry.id}`
 
-                <div>
-                  <span className="text-xs text-muted-foreground block mb-0.5">Transaction / UTR Reference</span>
-                  {subscription.payment_transaction_id ? (
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-medium text-foreground truncate">
-                        {subscription.payment_transaction_id}
-                      </span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-6 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
-                        onClick={() =>
-                          handleCopy("payment_transaction_id", subscription.payment_transaction_id!)
-                        }
-                        title="Copy Transaction ID"
-                      >
-                        {copiedKey === "payment_transaction_id" ? (
-                          <Check className="size-3 text-emerald-600" />
-                        ) : (
-                          <Copy className="size-3" />
-                        )}
-                      </Button>
-                    </div>
-                  ) : (
-                    <span className="text-muted-foreground italic">None provided</span>
-                  )}
-                </div>
+                          return (
+                            <tr
+                              key={entry.id}
+                              className={
+                                isCurrentRecord
+                                  ? "bg-primary/5 hover:bg-primary/10 transition-colors"
+                                  : "hover:bg-muted/30 transition-colors"
+                              }
+                            >
+                              <td className="px-3 py-3 align-top whitespace-nowrap">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-mono font-semibold text-foreground">
+                                    #{idx + 1}
+                                  </span>
+                                  <Badge
+                                    variant={isRenewal ? "default" : "outline"}
+                                    className={
+                                      isRenewal
+                                        ? "bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 border-indigo-500/30 text-[10px] font-semibold px-1.5 py-0"
+                                        : "text-[10px] font-medium px-1.5 py-0 capitalize"
+                                    }
+                                  >
+                                    {stageLabel}
+                                  </Badge>
+                                </div>
+                                {isCurrentRecord && (
+                                  <div className="mt-1">
+                                    <Badge
+                                      variant="secondary"
+                                      className="text-[10px] px-1.5 py-0 bg-primary/15 text-primary border-primary/20"
+                                    >
+                                      Currently Viewing
+                                    </Badge>
+                                  </div>
+                                )}
+                              </td>
 
-                {(subscription.company_bank_name || orderDetails?.company_bank_account?.bank_name) && (
-                  <div className="sm:col-span-2">
-                    <span className="text-xs text-muted-foreground block mb-0.5">
-                      Receiving Company Bank Account
-                    </span>
-                    <div className="font-medium text-foreground">
-                      {subscription.company_bank_name || orderDetails?.company_bank_account?.bank_name}
-                      {(subscription.company_account_number ||
-                        orderDetails?.company_bank_account?.account_number) && (
-                        <span className="font-mono text-xs text-muted-foreground ml-1.5">
-                          (A/C:{" "}
-                          {subscription.company_account_number ||
-                            orderDetails?.company_bank_account?.account_number}
-                          {(subscription.company_ifsc_code ||
-                            orderDetails?.company_bank_account?.ifsc_code) &&
-                            ` • IFSC: ${
-                              subscription.company_ifsc_code ||
-                              orderDetails?.company_bank_account?.ifsc_code
-                            }`}
+                              <td className="px-3 py-3 align-top">
+                                <div className="font-semibold text-foreground">
+                                  {entry.plan_name || `Plan #${entry.plan_id}`}
+                                </div>
+                                <div className="text-[11px] text-muted-foreground mt-0.5">
+                                  {entry.billing_cycle
+                                    ? formatDynamicCycleLabel(entry.billing_cycle)
+                                    : "—"}
+                                </div>
+                                {(entry.invoice_no || entry.order_no) && (
+                                  <div className="font-mono text-[10px] text-muted-foreground mt-0.5">
+                                    {entry.invoice_no || entry.order_no}
+                                  </div>
+                                )}
+                              </td>
+
+                              <td className="px-3 py-3 align-top whitespace-nowrap">
+                                <div>
+                                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground block">
+                                    {isRenewal ? "Renewal Date" : "Purchase Date"}
+                                  </span>
+                                  <span className="font-medium text-foreground">
+                                    {formatDateTime(
+                                      isRenewal
+                                        ? entry.renewal_date || entry.purchase_date
+                                        : entry.purchase_date
+                                    )}
+                                  </span>
+                                </div>
+                                {isRenewal &&
+                                  entry.purchase_date &&
+                                  entry.renewal_date &&
+                                  entry.purchase_date !== entry.renewal_date && (
+                                    <div className="text-[10px] text-muted-foreground mt-0.5">
+                                      Requested: {formatDateTime(entry.purchase_date)}
+                                    </div>
+                                  )}
+                              </td>
+
+                              <td className="px-3 py-3 align-top whitespace-nowrap">
+                                {entry.status === "pending" ? (
+                                  <span className="text-amber-600 dark:text-amber-400 font-medium">
+                                    Pending Activation
+                                  </span>
+                                ) : (
+                                  <div className="space-y-0.5">
+                                    <div>
+                                      <span className="text-muted-foreground">Start: </span>
+                                      <span className="font-medium text-foreground">
+                                        {formatDate(entry.start_date)}
+                                      </span>
+                                    </div>
+                                    <div>
+                                      <span className="text-muted-foreground">Expiry: </span>
+                                      <span className="font-medium text-foreground">
+                                        {formatDate(entry.end_date)}
+                                      </span>
+                                    </div>
+                                  </div>
+                                )}
+                              </td>
+
+                              <td className="px-3 py-3 align-top">
+                                <div className="font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                                  {formatCurrency(entry.amount_paid)}
+                                </div>
+                                {entry.original_amount !== null &&
+                                  entry.original_amount !== undefined &&
+                                  Number(entry.original_amount) > Number(entry.amount_paid || 0) && (
+                                    <div className="text-[10px] text-muted-foreground font-mono">
+                                      Gross: {formatCurrency(entry.original_amount)}
+                                    </div>
+                                  )}
+                                {entry.coupon_code && (
+                                  <div className="flex items-center gap-1 mt-0.5">
+                                    <Badge variant="secondary" className="font-mono text-[10px] px-1 py-0">
+                                      {entry.coupon_code}
+                                    </Badge>
+                                    {Number(entry.discount_amount || 0) > 0 && (
+                                      <span className="text-emerald-600 text-[10px] font-semibold">
+                                        (-{formatCurrency(entry.discount_amount)})
+                                      </span>
+                                    )}
+                                  </div>
+                                )}
+                                {entry.payment_gateway && (
+                                  <div className="text-[11px] text-muted-foreground uppercase mt-0.5">
+                                    {entry.payment_gateway.replace(/_/g, " ")}
+                                  </div>
+                                )}
+                                {entry.payment_transaction_id && (
+                                  <div className="flex items-center gap-1 mt-0.5">
+                                    <span
+                                      className="font-mono text-[10px] text-muted-foreground truncate max-w-[130px]"
+                                      title={entry.payment_transaction_id}
+                                    >
+                                      {entry.payment_transaction_id}
+                                    </span>
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      className="size-5 text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+                                      onClick={() =>
+                                        handleCopy(copyIdKey, entry.payment_transaction_id!)
+                                      }
+                                      title="Copy Transaction / UTR ID"
+                                    >
+                                      {copiedKey === copyIdKey ? (
+                                        <Check className="size-2.5 text-emerald-600" />
+                                      ) : (
+                                        <Copy className="size-2.5" />
+                                      )}
+                                    </Button>
+                                  </div>
+                                )}
+                                {entry.company_bank_name && (
+                                  <div className="text-[10px] text-muted-foreground mt-0.5">
+                                    {entry.company_bank_name}
+                                    {entry.company_account_number
+                                      ? ` (A/C: ${entry.company_account_number}${
+                                          entry.company_ifsc_code
+                                            ? ` • ${entry.company_ifsc_code}`
+                                            : ""
+                                        })`
+                                      : ""}
+                                  </div>
+                                )}
+                              </td>
+
+                              <td className="px-3 py-3 align-top">
+                                <div className="flex flex-col items-start gap-1.5">
+                                  {renderPaymentBadge(entry.payment_status)}
+                                  {renderStatusBadge(entry.status)}
+                                </div>
+                              </td>
+
+                              <td className="px-3 py-3 align-top text-right whitespace-nowrap">
+                                {isCurrentRecord ? (
+                                  <Badge variant="secondary" className="text-[10px]">
+                                    Current
+                                  </Badge>
+                                ) : (
+                                  <Link to={`/subscriptions/${encodeParam(entry.id)}`}>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="h-7 px-2 text-xs gap-1 cursor-pointer"
+                                    >
+                                      <Eye className="size-3" />
+                                      View
+                                    </Button>
+                                  </Link>
+                                )}
+                              </td>
+                            </tr>
                           )
-                        </span>
-                      )}
-                    </div>
+                        })}
+                      </tbody>
+                    </table>
                   </div>
                 )}
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Card: Subscription Audit Trail */}
           {auditLogs.length > 0 && (
@@ -1927,6 +2148,25 @@ export default function SubscriptionDetails() {
                 <span className="text-xs text-muted-foreground">Subscription ID</span>
                 <span className="font-mono font-semibold text-foreground">#{subscription.id}</span>
               </div>
+
+              {renewalCount !== null && (
+                <div className="flex justify-between items-center py-1.5 border-b">
+                  <span className="text-xs text-muted-foreground">Times Renewed</span>
+                  <span className="font-semibold text-indigo-700 dark:text-indigo-400">
+                    {renewalCount.toLocaleString("en-IN")}{" "}
+                    {renewalCount === 1 ? "Time" : "Times"}
+                  </span>
+                </div>
+              )}
+
+              {renewalSummary?.last_renewed_at && (
+                <div className="flex justify-between items-center py-1.5 border-b">
+                  <span className="text-xs text-muted-foreground">Last Renewed On</span>
+                  <span className="text-foreground text-xs font-medium">
+                    {formatDateTime(renewalSummary.last_renewed_at)}
+                  </span>
+                </div>
+              )}
 
               {invoiceNumber && (
                 <div className="flex justify-between items-center py-1.5 border-b">

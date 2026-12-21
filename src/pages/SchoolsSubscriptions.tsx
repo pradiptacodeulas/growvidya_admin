@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { Link } from "react-router"
+import { encodeParam } from "@/utils/idHelper"
 import { useAppSelector } from "@/store/store"
 import { usePermission } from "@/hooks/usePermission"
 import { Button } from "@/components/ui/button"
@@ -93,7 +94,7 @@ export default function SchoolsSubscriptions() {
   })
   const [loading, setLoading] = useState<boolean>(true)
   const [searchQuery, setSearchQuery] = useState<string>("")
-  const [selectedStatusTab, setSelectedStatusTab] = useState<string>("pending")
+  const [selectedStatusTab, setSelectedStatusTab] = useState<string>("all")
   const [currentPage, setCurrentPage] = useState<number>(1)
 
   // Approve modal state
@@ -502,6 +503,34 @@ export default function SchoolsSubscriptions() {
 
       {/* Live Metric Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {/* Total Subscriptions Card */}
+        <Card
+          className={`border-2 transition-all cursor-pointer ${
+            selectedStatusTab === "all"
+              ? "border-primary bg-primary/5 shadow-sm"
+              : "border-border hover:border-primary/50"
+          }`}
+          onClick={() => {
+            setSelectedStatusTab("all")
+            setCurrentPage(1)
+          }}
+        >
+          <CardContent className="p-4 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                All
+              </p>
+              <h3 className="text-2xl font-extrabold text-foreground mt-1">
+                {counts.total}
+              </h3>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Total recorded</p>
+            </div>
+            <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <Layers className="size-5" />
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Pending Approvals Card */}
         <Card
           className={`border-2 transition-all cursor-pointer ${
@@ -610,34 +639,6 @@ export default function SchoolsSubscriptions() {
             </div>
             <div className="size-10 rounded-xl bg-gray-500/10 text-gray-600 dark:text-gray-400 flex items-center justify-center shrink-0">
               <AlertCircle className="size-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Total Subscriptions Card */}
-        <Card
-          className={`border-2 transition-all cursor-pointer ${
-            selectedStatusTab === "all"
-              ? "border-primary bg-primary/5 shadow-sm"
-              : "border-border hover:border-primary/50"
-          }`}
-          onClick={() => {
-            setSelectedStatusTab("all")
-            setCurrentPage(1)
-          }}
-        >
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                All
-              </p>
-              <h3 className="text-2xl font-extrabold text-foreground mt-1">
-                {counts.total}
-              </h3>
-              <p className="text-[11px] text-muted-foreground mt-0.5">Total recorded</p>
-            </div>
-            <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Layers className="size-5" />
             </div>
           </CardContent>
         </Card>
@@ -1024,7 +1025,7 @@ export default function SchoolsSubscriptions() {
                             </Button>
                           )}
 
-                          <Link to={`/subscriptions/${sub.id}`}>
+                          <Link to={`/subscriptions/${encodeParam(sub.id)}`}>
                             <Button
                               size="sm"
                               variant="ghost"

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react"
 import { useNavigate } from "react-router"
+import { encodeParam } from "@/utils/idHelper"
 import { useAppSelector } from "@/store/store"
 import { usePermission } from "@/hooks/usePermission"
 import { fetchDashboardStatsApi, type DashboardStatsResponse } from "@/services/subscriptionService"
@@ -1174,7 +1175,7 @@ export default function Overview() {
                         <Button
                           variant="outline"
                           size="icon"
-                          onClick={() => navigate(`/subscriptions/${sub.id}`)}
+                          onClick={() => navigate(`/subscriptions/${encodeParam(sub.id)}`)}
                           className="size-8 cursor-pointer"
                           title="View Subscription Details"
                         >
