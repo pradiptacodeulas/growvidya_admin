@@ -14,6 +14,7 @@ import {
   getDaysRemainingIST,
 } from "@/services/subscriptionService"
 import type { SchoolSubscription } from "@/types/subscription"
+import { UsageProgressBar } from "@/components/UsageProgressBar"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -54,6 +55,15 @@ import {
   Printer,
   History,
   Package,
+  GitBranch,
+  GraduationCap,
+  HardDrive,
+  Users,
+  BookOpen,
+  MessageSquare,
+  Globe,
+  Shield,
+  Database,
 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -429,10 +439,17 @@ export default function SubscriptionDetails() {
   const daysRemaining = getDaysRemainingIST(subscription.end_date)
   const orderDetails = subscription.order_details || null
   const auditLogs = subscription.audit_logs || []
+  const usageSummary = subscription.usage_summary || null
+  const schoolAdmin = subscription.school_admin || null
   const invoiceNumber =
     subscription.invoice_no ||
     orderDetails?.invoice_no ||
     (subscription.payment_status === "completed" ? `INV-SUB-${subscription.id}` : null)
+
+  const campusModeLabel =
+    (usageSummary?.registration_type || subscription.registration_type) === "multiple"
+      ? "Multi-Branch"
+      : "Single Campus"
 
   return (
     <div className="p-4 sm:p-6 space-y-6 w-full min-w-0">
@@ -468,6 +485,13 @@ export default function SubscriptionDetails() {
             </h1>
             <Badge variant="outline" className="font-mono text-xs">
               {subscription.school_code}
+            </Badge>
+            <Badge
+              variant="secondary"
+              className="text-xs font-medium gap-1"
+            >
+              <GitBranch className="size-3 text-primary" />
+              {campusModeLabel}
             </Badge>
             {invoiceNumber && (
               <Badge variant="secondary" className="font-mono text-xs gap-1">
@@ -597,21 +621,388 @@ export default function SubscriptionDetails() {
         </Card>
       )}
 
+      {/* Top Live School Resource & Quota KPI Strip */}
+      {usageSummary && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {/* 1. Branches / Campuses */}
+          <Card className="shadow-xs border-border/80 min-w-0">
+            <CardContent className="p-4 sm:p-5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Branches / Campuses
+                  </p>
+                  <div className="mt-1 flex items-baseline gap-2">
+                    <span className="text-2xl font-bold tracking-tight text-foreground">
+                      {usageSummary.branches.total_count.toLocaleString("en-IN")}
+                    </span>
+                    <Badge variant="outline" className="text-[10px] font-medium px-1.5 py-0">
+                      {campusModeLabel}
+                    </Badge>
+                  </div>
+                </div>
+                <div className="size-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <GitBranch className="size-4" />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground pt-1 border-t border-border/60">
+                <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                  {usageSummary.branches.active_count.toLocaleString("en-IN")} Active
+                </span>
+                <span>•</span>
+                <span>
+                  {usageSummary.branches.inactive_count.toLocaleString("en-IN")} Inactive
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 2. Students Quota Usage */}
+          <Card className="shadow-xs border-border/80 min-w-0">
+            <CardContent className="p-4 sm:p-5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Students Usage
+                  </p>
+                  <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
+                    <span className="text-2xl font-bold tracking-tight text-foreground">
+                      {usageSummary.students.registered_count.toLocaleString("en-IN")}
+                    </span>
+                    <span className="text-sm font-medium text-muted-foreground">
+                      /{" "}
+                      {usageSummary.students.is_unlimited
+                        ? "Unlimited"
+                        : usageSummary.students.max_limit.toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                </div>
+                <div className="size-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                  <GraduationCap className="size-4" />
+                </div>
+              </div>
+              {!usageSummary.students.is_unlimited && (
+                <UsageProgressBar
+                  percent={usageSummary.students.usage_percent}
+                  isOverLimit={usageSummary.students.is_over_limit}
+                  hasNonZeroUsage={usageSummary.students.registered_count > 0}
+                />
+              )}
+              <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
+                <span>
+                  <strong className="text-foreground">
+                    {usageSummary.students.active_count.toLocaleString("en-IN")}
+                  </strong>{" "}
+                  active
+                  {usageSummary.students.inactive_count > 0
+                    ? ` • ${usageSummary.students.inactive_count.toLocaleString("en-IN")} inactive`
+                    : ""}
+                </span>
+                {usageSummary.students.is_unlimited ? (
+                  <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+                    No cap
+                  </span>
+                ) : usageSummary.students.is_over_limit ? (
+                  <span className="text-rose-600 dark:text-rose-400 font-semibold">
+                    Limit reached
+                  </span>
+                ) : (
+                  <span>
+                    {usageSummary.students.usage_percent ?? 0}% •{" "}
+                    {(usageSummary.students.remaining_slots ?? 0).toLocaleString("en-IN")} left
+                  </span>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 3. Cloud Storage Usage */}
+          <Card className="shadow-xs border-border/80 min-w-0">
+            <CardContent className="p-4 sm:p-5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Cloud Storage
+                  </p>
+                  <div className="mt-1 flex items-baseline gap-1.5 flex-wrap">
+                    <span className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                      {usageSummary.storage.used_formatted}
+                    </span>
+                    <span className="text-sm font-medium text-muted-foreground">
+                      / {usageSummary.storage.allocated_formatted}
+                    </span>
+                  </div>
+                </div>
+                <div className="size-9 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+                  <HardDrive className="size-4" />
+                </div>
+              </div>
+              <UsageProgressBar
+                percent={usageSummary.storage.usage_percent}
+                isOverLimit={usageSummary.storage.is_over_limit}
+                hasNonZeroUsage={usageSummary.storage.used_bytes > 0}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
+                <span>
+                  {usageSummary.storage.usage_percent}% used
+                  {usageSummary.storage.addon_storage_gb > 0
+                    ? ` (+${usageSummary.storage.addon_storage_gb} GB add-on)`
+                    : ""}
+                </span>
+                <span
+                  className={
+                    usageSummary.storage.is_over_limit
+                      ? "text-rose-600 dark:text-rose-400 font-semibold"
+                      : "font-medium text-foreground"
+                  }
+                >
+                  {usageSummary.storage.is_over_limit
+                    ? "Over quota"
+                    : `${usageSummary.storage.remaining_formatted} free`}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* 4. Faculty, Staff & SMS Credits */}
+          <Card className="shadow-xs border-border/80 min-w-0">
+            <CardContent className="p-4 sm:p-5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    People &amp; SMS Credits
+                  </p>
+                  <div className="mt-1 flex items-baseline gap-2 flex-wrap">
+                    <span className="text-2xl font-bold tracking-tight text-foreground">
+                      {(
+                        usageSummary.teachers.total_count + usageSummary.staff.total_count
+                      ).toLocaleString("en-IN")}
+                    </span>
+                    <span className="text-xs text-muted-foreground font-medium">
+                      Teachers &amp; Staff
+                    </span>
+                  </div>
+                </div>
+                <div className="size-9 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0">
+                  <Users className="size-4" />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground pt-1 border-t border-border/60">
+                <span>
+                  <strong className="text-foreground">
+                    {usageSummary.teachers.total_count.toLocaleString("en-IN")}
+                  </strong>{" "}
+                  Teachers
+                </span>
+                <span>•</span>
+                <span>
+                  <strong className="text-foreground">
+                    {usageSummary.staff.total_count.toLocaleString("en-IN")}
+                  </strong>{" "}
+                  Staff
+                </span>
+                <span>•</span>
+                <span>
+                  <strong className="text-foreground">
+                    {usageSummary.sms_wallet.sms_balance.toLocaleString("en-IN")}
+                  </strong>{" "}
+                  SMS
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
       {/* Main Details Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column (2 Cols wide on desktop) */}
         <div className="lg:col-span-2 space-y-6">
+          {/* Card: Branches & Per-Branch Resource Breakdown */}
+          {usageSummary && (
+            <Card className="shadow-xs">
+              <CardHeader className="pb-3 border-b">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="text-base font-semibold flex items-center gap-2">
+                    <GitBranch className="size-4 text-primary" />
+                    Branches &amp; Campus Breakdown
+                  </CardTitle>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="secondary" className="text-xs font-medium">
+                      {usageSummary.branches.total_count}{" "}
+                      {usageSummary.branches.total_count === 1 ? "Branch" : "Branches"}
+                    </Badge>
+                    <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-xs font-medium">
+                      {usageSummary.branches.active_count} Active
+                    </Badge>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                {usageSummary.branches.items.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-muted-foreground">
+                    No branches configured for this school yet.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left">
+                      <thead className="bg-muted/50 text-muted-foreground uppercase border-b font-semibold text-[11px]">
+                        <tr>
+                          <th className="px-4 py-3">Branch / Campus</th>
+                          <th className="px-4 py-3">Head / Principal</th>
+                          <th className="px-4 py-3 text-right">Students</th>
+                          <th className="px-4 py-3 text-right">Faculty &amp; Classes</th>
+                          <th className="px-4 py-3 text-right">Storage Used</th>
+                          <th className="px-4 py-3 text-right">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {usageSummary.branches.items.map((branch) => (
+                          <tr key={branch.id} className="hover:bg-muted/30 transition-colors">
+                            <td className="px-4 py-3">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="font-semibold text-foreground text-[13px]">
+                                  {branch.branch_name}
+                                </span>
+                                {branch.is_main_branch === 1 && (
+                                  <Badge
+                                    variant="secondary"
+                                    className="text-[10px] px-1.5 py-0 font-medium bg-primary/10 text-primary border-primary/20"
+                                  >
+                                    Main Campus
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+                                {branch.branch_code && (
+                                  <span className="font-mono font-medium text-foreground/80">
+                                    {branch.branch_code}
+                                  </span>
+                                )}
+                                {branch.phone && (
+                                  <>
+                                    {branch.branch_code && <span>•</span>}
+                                    <span>{branch.phone}</span>
+                                  </>
+                                )}
+                                {branch.email && (
+                                  <>
+                                    {(branch.branch_code || branch.phone) && <span>•</span>}
+                                    <span className="truncate max-w-[180px]">{branch.email}</span>
+                                  </>
+                                )}
+                              </div>
+                            </td>
+
+                            <td className="px-4 py-3">
+                              {branch.head_name ? (
+                                <div>
+                                  <div className="font-medium text-foreground">
+                                    {branch.head_name}
+                                  </div>
+                                  {(branch.head_phone || branch.head_email) && (
+                                    <div className="text-[11px] text-muted-foreground truncate max-w-[160px]">
+                                      {branch.head_phone || branch.head_email}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-muted-foreground italic">Not assigned</span>
+                              )}
+                            </td>
+
+                            <td className="px-4 py-3 text-right">
+                              <div className="font-semibold text-foreground font-mono">
+                                {branch.student_count.toLocaleString("en-IN")}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground">
+                                {branch.active_students.toLocaleString("en-IN")} active
+                              </div>
+                            </td>
+
+                            <td className="px-4 py-3 text-right">
+                              <div className="font-medium text-foreground">
+                                {branch.teacher_count.toLocaleString("en-IN")} T •{" "}
+                                {branch.staff_count.toLocaleString("en-IN")} S
+                              </div>
+                              <div className="text-[11px] text-muted-foreground">
+                                {branch.class_count.toLocaleString("en-IN")}{" "}
+                                {branch.class_count === 1 ? "class" : "classes"}
+                              </div>
+                            </td>
+
+                            <td className="px-4 py-3 text-right">
+                              <div className="font-semibold text-foreground font-mono">
+                                {branch.used_storage_formatted}
+                              </div>
+                              <div className="text-[11px] text-muted-foreground">
+                                {branch.files_count.toLocaleString("en-IN")}{" "}
+                                {branch.files_count === 1 ? "file" : "files"}
+                              </div>
+                            </td>
+
+                            <td className="px-4 py-3 text-right">
+                              {branch.status === 1 ? (
+                                <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-[11px] font-medium">
+                                  Active
+                                </Badge>
+                              ) : (
+                                <Badge
+                                  variant="outline"
+                                  className="text-muted-foreground text-[11px] font-medium"
+                                >
+                                  Inactive
+                                </Badge>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {usageSummary.storage.school_wide_usage.bytes > 0 && (
+                  <div className="px-4 py-2.5 border-t bg-muted/25 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1.5">
+                      <Database className="size-3.5 text-primary/70" />
+                      Organization-level (non-branch) storage:
+                    </span>
+                    <span className="font-mono font-medium text-foreground">
+                      {usageSummary.storage.school_wide_usage.formatted} (
+                      {usageSummary.storage.school_wide_usage.files_count}{" "}
+                      {usageSummary.storage.school_wide_usage.files_count === 1 ? "file" : "files"})
+                    </span>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           {/* Card: School Information */}
           <Card className="shadow-xs">
             <CardHeader className="pb-3 border-b">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-base font-semibold flex items-center gap-2">
                   <Building2 className="size-4 text-primary" />
                   School Organization Details
                 </CardTitle>
-                <Badge variant="outline" className="font-mono text-xs">
-                  ID: #{subscription.school_id}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  {subscription.school_status !== undefined && subscription.school_status !== null && (
+                    <Badge
+                      className={
+                        Number(subscription.school_status) === 1
+                          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 text-xs"
+                          : "bg-rose-500/15 text-rose-700 dark:text-rose-400 border-rose-500/30 text-xs"
+                      }
+                    >
+                      {Number(subscription.school_status) === 1 ? "School Active" : "School Inactive"}
+                    </Badge>
+                  )}
+                  <Badge variant="outline" className="font-mono text-xs">
+                    ID: #{subscription.school_id}
+                  </Badge>
+                </div>
               </div>
             </CardHeader>
             <CardContent className="p-5">
@@ -710,6 +1101,109 @@ export default function SubscriptionDetails() {
                     <span>{subscription.school_address || "No address specified."}</span>
                   </div>
                 </div>
+
+                <div>
+                  <span className="text-xs text-muted-foreground block mb-0.5">Campus Mode</span>
+                  <div className="font-medium text-foreground">{campusModeLabel}</div>
+                </div>
+
+                {subscription.school_created_at && (
+                  <div>
+                    <span className="text-xs text-muted-foreground block mb-0.5">
+                      School Registered On
+                    </span>
+                    <div className="font-medium text-foreground">
+                      {formatDate(subscription.school_created_at)}
+                    </div>
+                  </div>
+                )}
+
+                {subscription.affiliation_board && (
+                  <div>
+                    <span className="text-xs text-muted-foreground block mb-0.5">
+                      Affiliation Board
+                    </span>
+                    <div className="font-medium text-foreground">
+                      {subscription.affiliation_board}
+                    </div>
+                  </div>
+                )}
+
+                {subscription.school_type && (
+                  <div>
+                    <span className="text-xs text-muted-foreground block mb-0.5">School Type</span>
+                    <div className="font-medium text-foreground">{subscription.school_type}</div>
+                  </div>
+                )}
+
+                {subscription.medium_of_instruction && (
+                  <div>
+                    <span className="text-xs text-muted-foreground block mb-0.5">
+                      Medium of Instruction
+                    </span>
+                    <div className="font-medium text-foreground">
+                      {subscription.medium_of_instruction}
+                    </div>
+                  </div>
+                )}
+
+                {subscription.established_year && (
+                  <div>
+                    <span className="text-xs text-muted-foreground block mb-0.5">
+                      Established Year
+                    </span>
+                    <div className="font-medium text-foreground">
+                      {subscription.established_year}
+                    </div>
+                  </div>
+                )}
+
+                {subscription.school_website && (
+                  <div className="sm:col-span-2">
+                    <span className="text-xs text-muted-foreground block mb-0.5">Website</span>
+                    <a
+                      href={
+                        subscription.school_website.startsWith("http")
+                          ? subscription.school_website
+                          : `https://${subscription.school_website}`
+                      }
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-primary hover:underline inline-flex items-center gap-1.5"
+                    >
+                      <Globe className="size-3.5 shrink-0" />
+                      <span>{subscription.school_website}</span>
+                    </a>
+                  </div>
+                )}
+
+                {schoolAdmin && (
+                  <div className="sm:col-span-2 pt-3 border-t">
+                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 mb-2">
+                      <Shield className="size-3.5 text-primary" />
+                      Primary School Super Admin
+                    </span>
+                    <div className="p-3 rounded-lg bg-muted/40 border flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="font-semibold text-foreground text-sm">
+                        {schoolAdmin.name || "School Admin"}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 text-muted-foreground">
+                        {schoolAdmin.email && (
+                          <span className="inline-flex items-center gap-1">
+                            <Mail className="size-3" />
+                            {schoolAdmin.email}
+                          </span>
+                        )}
+                        {schoolAdmin.phone && (
+                          <span className="inline-flex items-center gap-1">
+                            <Phone className="size-3" />
+                            {schoolAdmin.phone}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -765,26 +1259,82 @@ export default function SubscriptionDetails() {
                 </div>
 
                 <div>
-                  <span className="text-xs text-muted-foreground block mb-0.5">Max Students Capacity</span>
-                  <div className="font-medium text-foreground">
-                    {subscription.max_students && subscription.max_students > 0
-                      ? `${subscription.max_students.toLocaleString("en-IN")} Students`
-                      : "Unlimited Students"}
-                  </div>
+                  <span className="text-xs text-muted-foreground block mb-0.5">
+                    Students Usage / Capacity
+                  </span>
+                  {usageSummary ? (
+                    <div className="space-y-1">
+                      <div className="font-semibold text-foreground">
+                        {usageSummary.students.registered_count.toLocaleString("en-IN")} /{" "}
+                        {usageSummary.students.is_unlimited
+                          ? "Unlimited Students"
+                          : `${usageSummary.students.max_limit.toLocaleString("en-IN")} Students`}
+                        {!usageSummary.students.is_unlimited &&
+                        usageSummary.students.usage_percent !== null
+                          ? ` (${usageSummary.students.usage_percent}%)`
+                          : ""}
+                      </div>
+                      {!usageSummary.students.is_unlimited && (
+                        <div className="text-xs text-muted-foreground">
+                          {(usageSummary.students.remaining_slots ?? 0).toLocaleString("en-IN")}{" "}
+                          slots remaining
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="font-medium text-foreground">
+                      {subscription.max_students && subscription.max_students > 0
+                        ? `${subscription.max_students.toLocaleString("en-IN")} Students`
+                        : "Unlimited Students"}
+                    </div>
+                  )}
                 </div>
 
                 <div>
-                  <span className="text-xs text-muted-foreground block mb-0.5">Teachers & Branches</span>
-                  <div className="font-medium text-emerald-600 dark:text-emerald-400">
-                    Unlimited Teachers & Unlimited Branches
-                  </div>
+                  <span className="text-xs text-muted-foreground block mb-0.5">
+                    Branches &amp; Teachers
+                  </span>
+                  {usageSummary ? (
+                    <div className="space-y-0.5">
+                      <div className="font-semibold text-foreground">
+                        {usageSummary.branches.total_count.toLocaleString("en-IN")}{" "}
+                        {usageSummary.branches.total_count === 1 ? "Branch" : "Branches"} (
+                        {usageSummary.branches.active_count.toLocaleString("en-IN")} Active) •{" "}
+                        {usageSummary.teachers.total_count.toLocaleString("en-IN")} Teachers
+                      </div>
+                      <div className="text-xs text-emerald-600 dark:text-emerald-400">
+                        Unlimited Branches &amp; Teachers Allowed
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="font-medium text-emerald-600 dark:text-emerald-400">
+                      Unlimited Teachers &amp; Unlimited Branches
+                    </div>
+                  )}
                 </div>
 
                 <div>
-                  <span className="text-xs text-muted-foreground block mb-0.5">Included Base Storage</span>
-                  <div className="font-medium text-foreground">
-                    {Number(subscription.included_storage_gb) || 0} GB Included
-                  </div>
+                  <span className="text-xs text-muted-foreground block mb-0.5">
+                    Cloud Storage Usage / Quota
+                  </span>
+                  {usageSummary ? (
+                    <div className="space-y-0.5">
+                      <div className="font-semibold text-foreground">
+                        {usageSummary.storage.used_formatted} /{" "}
+                        {usageSummary.storage.allocated_formatted} ({usageSummary.storage.usage_percent}%)
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        {usageSummary.storage.base_storage_gb} GB Plan
+                        {usageSummary.storage.addon_storage_gb > 0
+                          ? ` + ${usageSummary.storage.addon_storage_gb} GB Expansion`
+                          : ""}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="font-medium text-foreground">
+                      {Number(subscription.included_storage_gb) || 0} GB Included
+                    </div>
+                  )}
                 </div>
 
                 <div>
@@ -1152,6 +1702,218 @@ export default function SubscriptionDetails() {
 
         {/* Right Column (1 Col wide on desktop) */}
         <div className="space-y-6">
+          {/* Card: Cloud Storage Allocation & Breakdown */}
+          {usageSummary && (
+            <Card className="shadow-xs">
+              <CardHeader className="pb-3 border-b">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="text-base font-semibold flex items-center gap-2">
+                    <HardDrive className="size-4 text-primary" />
+                    Cloud Storage Breakdown
+                  </CardTitle>
+                  <Badge variant="outline" className="font-mono text-xs">
+                    {usageSummary.storage.usage_percent}%
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="p-5 space-y-4 text-xs">
+                <div className="space-y-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-sm font-bold text-foreground font-mono">
+                      {usageSummary.storage.used_formatted}
+                    </span>
+                    <span className="text-muted-foreground font-mono">
+                      of {usageSummary.storage.allocated_formatted}
+                    </span>
+                  </div>
+                  <UsageProgressBar
+                    percent={usageSummary.storage.usage_percent}
+                    isOverLimit={usageSummary.storage.is_over_limit}
+                    hasNonZeroUsage={usageSummary.storage.used_bytes > 0}
+                  />
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                    <span>
+                      {usageSummary.storage.total_files_count.toLocaleString("en-IN")}{" "}
+                      {usageSummary.storage.total_files_count === 1 ? "active file" : "active files"}
+                    </span>
+                    <span>
+                      {usageSummary.storage.is_over_limit
+                        ? "Quota exceeded"
+                        : `${usageSummary.storage.remaining_formatted} remaining`}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 pt-2 border-t">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Base Plan Storage</span>
+                    <span className="font-mono font-medium text-foreground">
+                      {usageSummary.storage.base_storage_gb} GB
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Active Expansion Add-ons</span>
+                    <span className="font-mono font-medium text-foreground">
+                      {usageSummary.storage.addon_storage_gb > 0
+                        ? `+${usageSummary.storage.addon_storage_gb} GB`
+                        : "None"}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Total Allocated</span>
+                    <span className="font-mono font-semibold text-foreground">
+                      {usageSummary.storage.allocated_formatted}
+                    </span>
+                  </div>
+                </div>
+
+                {usageSummary.storage.active_addons.length > 0 && (
+                  <div className="space-y-1.5 pt-2 border-t">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Active Storage Packs
+                    </div>
+                    <div className="space-y-1.5">
+                      {usageSummary.storage.active_addons.map((addon) => (
+                        <div
+                          key={addon.order_id}
+                          className="p-2 rounded-md border bg-muted/30 flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-medium text-foreground truncate">
+                              {addon.plan_name} {addon.quantity > 1 ? `×${addon.quantity}` : ""}
+                            </div>
+                            {addon.end_date && (
+                              <div className="text-[10px] text-muted-foreground">
+                                Valid till {formatDate(addon.end_date)}
+                              </div>
+                            )}
+                          </div>
+                          <Badge variant="secondary" className="font-mono text-[10px] shrink-0">
+                            +{addon.capacity_gb} GB
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2 pt-2 border-t">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Usage by File Category
+                  </div>
+                  {usageSummary.storage.categories_breakdown.length === 0 ? (
+                    <p className="text-muted-foreground italic">
+                      No uploaded files recorded in cloud storage yet.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {usageSummary.storage.categories_breakdown.map((cat) => {
+                        const sharePct =
+                          usageSummary.storage.used_bytes > 0
+                            ? Math.round((cat.bytes / usageSummary.storage.used_bytes) * 100)
+                            : 0
+                        return (
+                          <div key={cat.category} className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-medium text-foreground truncate">
+                                {cat.label}
+                              </span>
+                              <span className="font-mono text-muted-foreground shrink-0">
+                                {cat.formatted} ({cat.fileCount})
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-sky-500"
+                                style={{ width: `${Math.max(cat.bytes > 0 ? 3 : 0, sharePct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Card: Institutional Counts & SMS Wallet */}
+          {usageSummary && (
+            <Card className="shadow-xs">
+              <CardHeader className="pb-3 border-b">
+                <CardTitle className="text-base font-semibold flex items-center gap-2">
+                  <BookOpen className="size-4 text-primary" />
+                  Institutional Counts &amp; SMS
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="p-5 space-y-3 text-xs">
+                <div className="flex justify-between items-center py-1 border-b">
+                  <span className="text-muted-foreground">Students (Active / Total)</span>
+                  <span className="font-mono font-semibold text-foreground">
+                    {usageSummary.students.active_count.toLocaleString("en-IN")} /{" "}
+                    {usageSummary.students.registered_count.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b">
+                  <span className="text-muted-foreground">Teachers (Active / Total)</span>
+                  <span className="font-mono font-semibold text-foreground">
+                    {usageSummary.teachers.active_count.toLocaleString("en-IN")} /{" "}
+                    {usageSummary.teachers.total_count.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b">
+                  <span className="text-muted-foreground">Staff Users (Active / Total)</span>
+                  <span className="font-mono font-semibold text-foreground">
+                    {usageSummary.staff.active_count.toLocaleString("en-IN")} /{" "}
+                    {usageSummary.staff.total_count.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b">
+                  <span className="text-muted-foreground">Classes (Active / Total)</span>
+                  <span className="font-mono font-semibold text-foreground">
+                    {usageSummary.classes.active_count.toLocaleString("en-IN")} /{" "}
+                    {usageSummary.classes.total_count.toLocaleString("en-IN")}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center py-1 border-b">
+                  <span className="text-muted-foreground">Parents (Active / Total)</span>
+                  <span className="font-mono font-semibold text-foreground">
+                    {usageSummary.parents.active_count.toLocaleString("en-IN")} /{" "}
+                    {usageSummary.parents.total_count.toLocaleString("en-IN")}
+                  </span>
+                </div>
+
+                <div className="pt-2 space-y-2">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                    <MessageSquare className="size-3.5 text-primary" />
+                    SMS Notification Wallet
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-lg border bg-muted/30 p-2">
+                      <div className="font-mono text-sm font-bold text-emerald-600 dark:text-emerald-400">
+                        {usageSummary.sms_wallet.sms_balance.toLocaleString("en-IN")}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">Balance</div>
+                    </div>
+                    <div className="rounded-lg border bg-muted/30 p-2">
+                      <div className="font-mono text-sm font-bold text-foreground">
+                        {usageSummary.sms_wallet.total_sms_purchased.toLocaleString("en-IN")}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">Purchased</div>
+                    </div>
+                    <div className="rounded-lg border bg-muted/30 p-2">
+                      <div className="font-mono text-sm font-bold text-foreground">
+                        {usageSummary.sms_wallet.total_sms_used.toLocaleString("en-IN")}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground">Used</div>
+                    </div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {/* Card: Validity & Timeline */}
           <Card className="shadow-xs">
             <CardHeader className="pb-3 border-b">

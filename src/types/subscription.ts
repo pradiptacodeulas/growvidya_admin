@@ -276,6 +276,131 @@ export interface SubscriptionAuditLog {
   created_at: string
 }
 
+export interface SubscriptionBranchUsage {
+  id: number
+  branch_name: string
+  branch_code: string
+  is_main_branch: number
+  status: number
+  principal_name?: string | null
+  head_name?: string | null
+  head_email?: string | null
+  head_phone?: string | null
+  phone?: string | null
+  email?: string | null
+  address?: string | null
+  created_at?: string | null
+  student_count: number
+  active_students: number
+  teacher_count: number
+  active_teachers: number
+  staff_count: number
+  active_staff: number
+  class_count: number
+  active_classes: number
+  used_storage_bytes: number
+  used_storage_formatted: string
+  used_storage_mb_formatted: string
+  files_count: number
+  materials_count: number
+  documents_count: number
+}
+
+export interface SubscriptionStorageAddon {
+  order_id: number
+  order_no: string
+  plan_name: string
+  quantity: number
+  capacity_mb: number
+  capacity_gb: number
+  end_date?: string | null
+}
+
+export interface SubscriptionStorageCategory {
+  category: string
+  label: string
+  bytes: number
+  fileCount: number
+  mb: number
+  mbFormatted: string
+  formatted: string
+}
+
+export interface SubscriptionSchoolAdmin {
+  id: number
+  name: string
+  email?: string | null
+  phone?: string | null
+  status: number
+}
+
+export interface SubscriptionUsageSummary {
+  registration_type: "single" | "multiple" | string
+  branches: {
+    total_count: number
+    active_count: number
+    inactive_count: number
+    items: SubscriptionBranchUsage[]
+  }
+  storage: {
+    base_storage_gb: number
+    addon_storage_gb: number
+    addon_storage_mb: number
+    allocated_gb: number
+    allocated_bytes: number
+    allocated_formatted: string
+    used_bytes: number
+    used_formatted: string
+    used_mb_formatted: string
+    remaining_bytes: number
+    remaining_formatted: string
+    usage_percent: number
+    is_over_limit: boolean
+    total_files_count: number
+    active_addons: SubscriptionStorageAddon[]
+    categories_breakdown: SubscriptionStorageCategory[]
+    school_wide_usage: {
+      bytes: number
+      formatted: string
+      mb_formatted: string
+      files_count: number
+      materials_count: number
+      documents_count: number
+    }
+  }
+  students: {
+    registered_count: number
+    active_count: number
+    inactive_count: number
+    max_limit: number
+    is_unlimited: boolean
+    remaining_slots: number | null
+    usage_percent: number | null
+    is_over_limit: boolean
+  }
+  teachers: {
+    total_count: number
+    active_count: number
+  }
+  staff: {
+    total_count: number
+    active_count: number
+  }
+  classes: {
+    total_count: number
+    active_count: number
+  }
+  parents: {
+    total_count: number
+    active_count: number
+  }
+  sms_wallet: {
+    sms_balance: number
+    total_sms_purchased: number
+    total_sms_used: number
+  }
+}
+
 export interface SchoolSubscription {
   id: number
   school_id: number
@@ -284,6 +409,16 @@ export interface SchoolSubscription {
   school_email?: string | null
   school_phone?: string | null
   school_address?: string | null
+  registration_type?: "single" | "multiple" | string | null
+  school_status?: number | null
+  school_website?: string | null
+  school_type?: string | null
+  affiliation_board?: string | null
+  medium_of_instruction?: string | null
+  established_year?: number | string | null
+  school_created_at?: string | null
+  school_admin?: SubscriptionSchoolAdmin | null
+  usage_summary?: SubscriptionUsageSummary | null
   plan_id: number
   plan_name: string
   plan_code?: string
